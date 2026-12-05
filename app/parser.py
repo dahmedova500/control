@@ -110,16 +110,21 @@ def _header_map(headers: list[str]) -> dict[str, int]:
     aliases = {
         "дата": "date",
         "направление": "direction",
+        "направление (код)": "dir_code",
+        "код специальности": "spec_code",
         "предмет": "subject",
         "курс": "course",
         "вид": "kind",
         "форма проведения": "form",
         "форма": "form",
         "группы и время": "groups",
-        "группа": "groups",
+        "группа": "group",
         "время": "time",
         "аудитория": "room",
         "преподаватель": "teacher",
+        "экзаменатор": "examiner",
+        "ассистент": "assistant",
+        "ещё преподаватель": "teacher2",
     }
     mapping: dict[str, int] = {}
     for i, h in enumerate(headers):
@@ -142,8 +147,10 @@ def parse_table(rows: list[list], holidays: set[date] | None = None) -> tuple[li
         return [], ["Файл пустой."]
     headers = [str(c or "").strip() for c in rows[0]]
     col = _header_map(headers)
-    if "date" not in col or "direction" not in col or "subject" not in col or "groups" not in col:
-        return [], ["Не найдены обязательные колонки: Дата, Направление, Предмет, Группы и время."]
+    if "date" not in col or "subject" not in col or ("groups" not in col and "group" not in col):
+        return [], ["Не найдены обязательные колонки: Дата, Предмет и Группы и время (или Группа)."]
+    if "direction" not in col and "dir_code" not in col:
+        return [], ["Нет колонки «Направление»."]
     form_missing = "form" not in col
     if form_missing:
         notices.append("В файле нет колонки «Форма проведения». Для всех строк принято «письменно».")
@@ -154,16 +161,33 @@ def parse_table(rows: list[list], holidays: set[date] | None = None) -> tuple[li
             continue
         exam_date = _as_date(raw[col["date"]] if col["date"] < len(raw) else None)
         direction = _cell(raw, col.get("direction"))
+        dir_code = _cell(raw, col.get("dir_code"))
+        spec = _cell(raw, col.get("spec_code"))
+        if dir_code and direction and dir_code not in direction:
+            direction = f"{dir_code} ({spec} {direction})".replace("  ", " ").strip()
+        elif dir_code and not direction:
+            direction = dir_code
         subject = _cell(raw, col.get("subject"))
         course = _cell(raw, col.get("course"))
         kind = _cell(raw, col.get("kind")) or "Экзамен"
         form_raw = _cell(raw, col.get("form")) if not form_missing else "письменно"
         groups_text = _cell(raw, col.get("groups"))
         room = _cell(raw, col.get("room"))
-        teacher = _cell(raw, col.get("teacher"))
+        teacher_bits = [
+            _cell(raw, col.get("teacher")),
+            _cell(raw, col.get("examiner")),
+            _cell(raw, col.get("assistant")),
+            _cell(raw, col.get("teacher2")),
+        ]
+        teacher = ", ".join(x for x in teacher_bits if x)
         source = f"строка {i}"
 
-        pairs = parse_groups_and_time(groups_text)
+        if groups_text:
+            pairs = parse_groups_and_time(groups_text)
+        else:
+            g = _cell(raw, col.get("group"))
+            t = _norm_time(_cell(raw, col.get("time")))
+            pairs = [(g, t)] if g else []
         warnings: list[str] = []
         errors: list[str] = []
         if exam_date is None:

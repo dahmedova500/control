@@ -110,9 +110,8 @@ def do_print(sid: int, request: Request, db: Session = Depends(db_dep), print_da
 def do_print_all(request: Request, db: Session = Depends(db_dep), confirm: str = Form(default=""), scope: str = Form(default="all")):
     if confirm == "yes":
         data = dashboard(db)
-        for s, info in data["vedomosti_today"]:
-            if s.status != "waiting_print":
-                continue
+        items = data.get("print_today") or []
+        for s, info in items:
             if scope == "written" and not info["need_sheets"]:
                 continue
             if scope == "oral" and info["need_sheets"]:

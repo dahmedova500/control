@@ -13,66 +13,43 @@
   </div>
 {% endif %}
 
-<section class="card print-block" id="print-vedomosti" data-block="vedomosti">
+<section class="card" id="print-written">
   <div class="card-head">
-    <h2>{{ ico('printer', 22) }} Ведомости <span class="count">{{ vedomosti_left }}</span> <span class="count-rest">из {{ vedomosti_today|length }}</span></h2>
-    {% if vedomosti_left %}
-    <form method="post" action="/print-all" onsubmit="return confirm('Отметить {{ vedomosti_left }} ведомостей как напечатанные?');">
+    <h2>{{ ico('printer', 22) }} Сегодня напечатать — письменные <span class="count">{{ print_sheets|length }}</span></h2>
+    {% if print_sheets %}
+    <form method="post" action="/print-all" onsubmit="return confirm('Отметить все письменные ведомости сегодня как напечатанные?');">
       <input type="hidden" name="confirm" value="yes" />
-      <input type="hidden" name="scope" value="all" />
-      <button class="btn" type="submit">Отметить все напечатанными</button>
+      <input type="hidden" name="scope" value="written" />
+      <button class="btn" type="submit">Напечатано для всех</button>
     </form>
     {% endif %}
   </div>
-  <div class="seg" role="group" aria-label="Группировка">
-    <button type="button" class="seg-btn active" data-group="none">Список</button>
-    <button type="button" class="seg-btn" data-group="dir">По направлениям</button>
-    <button type="button" class="seg-btn" data-group="teacher">По преподавателям</button>
-  </div>
-  {% if vedomosti_today %}
-    {% if vedomosti_left == 0 %}
-      <p class="done-banner">{{ ico('check', 18) }} Всё напечатано</p>
-    {% endif %}
-    <div class="task-list">
-      {% for s, info in vedomosti_today %}
-        {% with mode='vedomost', done=(s.status != 'waiting_print') %}
-          {% include "_print_row.html" %}
-        {% endwith %}
-      {% endfor %}
-    </div>
+  {% if print_sheets %}
+    {% for s, info in print_sheets %}
+      {% include "_row.html" %}
+    {% endfor %}
   {% else %}
-    <p class="muted">Ведомостей на сегодня нет.</p>
+    <p class="muted">Письменных на сегодня нет.</p>
   {% endif %}
 </section>
 
-<section class="card print-block" id="print-sheets" data-block="sheets">
+<section class="card" id="print-oral">
   <div class="card-head">
-    <h2>{{ ico('file', 22) }} Экзаменационные листы <span class="count">{{ sheets_left }}</span> <span class="count-rest">из {{ sheets_today|length }}</span></h2>
-    {% if sheets_left %}
-    <form method="post" action="/sheets-all" onsubmit="return confirm('Отметить {{ sheets_left }} комплектов листов как напечатанные?');">
+    <h2>{{ ico('printer', 22) }} Сегодня напечатать — устные <span class="count">{{ print_only|length }}</span></h2>
+    {% if print_only %}
+    <form method="post" action="/print-all" onsubmit="return confirm('Отметить все устные ведомости сегодня как напечатанные?');">
       <input type="hidden" name="confirm" value="yes" />
-      <button class="btn" type="submit">Отметить все напечатанными</button>
+      <input type="hidden" name="scope" value="oral" />
+      <button class="btn" type="submit">Напечатано для всех</button>
     </form>
     {% endif %}
   </div>
-  <div class="seg" role="group" aria-label="Группировка">
-    <button type="button" class="seg-btn active" data-group="none">Список</button>
-    <button type="button" class="seg-btn" data-group="dir">По направлениям</button>
-    <button type="button" class="seg-btn" data-group="teacher">По преподавателям</button>
-  </div>
-  {% if sheets_today %}
-    {% if sheets_left == 0 %}
-      <p class="done-banner">{{ ico('check', 18) }} Всё напечатано</p>
-    {% endif %}
-    <div class="task-list">
-      {% for s, info in sheets_today %}
-        {% with mode='sheets', done=s.sheets_printed %}
-          {% include "_print_row.html" %}
-        {% endwith %}
-      {% endfor %}
-    </div>
+  {% if print_only %}
+    {% for s, info in print_only %}
+      {% include "_row.html" %}
+    {% endfor %}
   {% else %}
-    <p class="muted">Экзаменационных листов на сегодня нет.</p>
+    <p class="muted">Устных на сегодня нет.</p>
   {% endif %}
 </section>
 
@@ -142,8 +119,7 @@
 <div class="modal" id="sum">
   <div class="box">
     <h2>Сводка на сегодня</h2>
-    <p>Напечатать ведомостей: <strong>{{ vedomosti_left }}</strong>.</p>
-    <p>Напечатать листов: <strong>{{ sheets_left }}</strong>.</p>
+    <p>Напечатать <strong>{{ print_today|length }}</strong> ведомостей (из них <strong>{{ print_sheets|length }}</strong> с листами).</p>
     <p>Закрыть <strong>{{ close_soon|length }}</strong> ведомостей.</p>
     <p>Просрочено <strong>{{ overdue|length }}</strong>.</p>
     <button class="btn" type="button" onclick="document.getElementById('sum').remove()">Понятно</button>
