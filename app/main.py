@@ -119,21 +119,19 @@ def do_print(sid: int, request: Request, db: Session = Depends(db_dep), print_da
 
 
 @app.post("/print-all")
-def do_print_all(request: Request, db: Session = Depends(db_dep), confirm: str = Form(default=""), scope: str = Form(default="all")):
+def do_print_all(request: Request, db: Session = Depends(db_dep), confirm: str = Form(default="")):
+    """Отметить напечатанными все ведомости из блока «Ведомости». Листы не трогает."""
     if confirm == "yes":
         data = dashboard(db)
-        items = data.get("print_today") or []
-        for s, info in items:
-            if scope == "written" and not info["need_sheets"]:
-                continue
-            if scope == "oral" and info["need_sheets"]:
-                continue
-            mark_printed(db, s.id, today(db), sheets=None)
+        for s, _ in data["vedomosti_today"]:
+            if s.status == "waiting_print":
+                mark_printed(db, s.id, today(db))
     return RedirectResponse("/", status_code=303)
 
 
 @app.post("/sheets-all")
 def do_sheets_all(request: Request, db: Session = Depends(db_dep), confirm: str = Form(default="")):
+    """Отметить напечатанными листы из блока «Экзаменационные листы». Ведомости не трогает."""
     if confirm == "yes":
         data = dashboard(db)
         for s, _ in data["sheets_today"]:

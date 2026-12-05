@@ -8,6 +8,8 @@ from zoneinfo import ZoneInfo
 DEFAULT_TZ = "Europe/Moscow"
 DEFAULT_BLOCK_DAYS = 7
 DEFAULT_REMINDER_DAYS = 3
+# Столько нерабочих дней подряд просматриваем в поисках следующего рабочего.
+MAX_DAYS_OFF = 60
 
 # Формы, для которых печатаются экзаменационные листы.
 WRITTEN_FORMS = {"письменно", "письменная", "письм."}
@@ -60,7 +62,14 @@ def normalize_form(value: str | None) -> str:
         "показ": "показ",
     }
     compact = " ".join(raw.split())
-    return aliases.get(compact, compact or "письменно")
+    if compact in aliases:
+        return aliases[compact]
+    # «письменный экзамен», «письменная работа», «устный зачёт» — та же форма другими словами.
+    if compact.startswith("письм"):
+        return "письменно"
+    if compact.startswith("устн"):
+        return "устно"
+    return compact or "письменно"
 
 
 def sheets_needed(form: str | None) -> bool:
@@ -85,6 +94,22 @@ def previous_working_day(day: date, holidays: set[date] | None = None) -> date:
 def planned_print_date(exam_date: date, holidays: set[date] | None = None) -> date:
     """За день до экзамена; если день нерабочий — сдвиг назад."""
     return previous_working_day(exam_date - timedelta(days=1), holidays)
+
+
+def next_exam_days(today: date, holidays: set[date] | None = None) -> list[date]:
+    """Дни экзаменов, к которым готовятся сегодня.
+
+    Обычно это только завтра. Если завтра выходной, сюда входят и выходные,
+    и первый рабочий день после них: в субботу готовят понедельник.
+    """
+    days: list[date] = []
+    cursor = today + timedelta(days=1)
+    for _ in range(MAX_DAYS_OFF):
+        days.append(cursor)
+        if is_working_day(cursor, holidays):
+            break
+        cursor += timedelta(days=1)
+    return days
 
 
 def block_date(actual_print: date, block_days: int = DEFAULT_BLOCK_DAYS) -> date:

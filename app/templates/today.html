@@ -13,7 +13,7 @@
   </a>
   <a class="stat" href="#sheets">
     <div class="stat-num">{{ sheets_left }}</div>
-    <div class="stat-label">напечатать листов</div>
+    <div class="stat-label">напечатать экз. листов (QR)</div>
   </a>
   <a class="stat {{ 'stat-warn' if close_soon else '' }}" href="#close-soon">
     <div class="stat-num">{{ close_soon|length }}</div>
@@ -32,20 +32,27 @@
   </div>
 {% endif %}
 
-{% macro print_block(id, mode, title, icon, items, left, all_action, all_scope, all_confirm, empty_text) %}
+{# Два блока считаются отдельно: ведомости — на все экзамены дня, листы — только на письменные. #}
+{% macro print_block(id, mode, title, tag, icon, hint, items, left, all_action, all_confirm, empty_text) %}
 <section class="card print-block" id="{{ id }}">
   <div class="card-head">
-    <h2>{{ ico(icon, 22) }} {{ title }} <span class="count">{{ left }}</span><span class="count-rest">из {{ items|length }}</span></h2>
+    <div>
+      <h2>{{ ico(icon, 22) }} <span>{{ title }}{% if tag %} <span class="nowrap">({{ tag }})</span>{% endif %}</span> <span class="count">{{ items|length }}</span></h2>
+      <p class="block-sub">{{ hint }}</p>
+    </div>
     {% if left %}
     <form method="post" action="{{ all_action }}" onsubmit="return confirm('{{ all_confirm }}');">
       <input type="hidden" name="confirm" value="yes" />
-      {% if all_scope %}<input type="hidden" name="scope" value="{{ all_scope }}" />{% endif %}
       <button class="btn" type="submit">Отметить все напечатанными</button>
     </form>
     {% endif %}
   </div>
   {% if items %}
-    {% if not left %}<p class="done-banner">{{ ico('check', 18) }} Всё напечатано</p>{% endif %}
+    {% if left %}
+      <p class="left-line">Осталось напечатать: {{ left }} из {{ items|length }}</p>
+    {% else %}
+      <p class="done-banner">{{ ico('check', 18) }} Всё напечатано</p>
+    {% endif %}
     <div class="seg" role="group" aria-label="Группировка">
       <button class="seg-btn active" type="button" data-group="none">По времени</button>
       <button class="seg-btn" type="button" data-group="dir">По направлениям</button>
@@ -63,13 +70,22 @@
 </section>
 {% endmacro %}
 
-{{ print_block('vedomosti', 'vedomost', 'Ведомости', 'printer', vedomosti_today, vedomosti_left,
-               '/print-all', 'all', 'Отметить ' ~ plural(vedomosti_left, 'ведомость', 'ведомости', 'ведомостей') ~ ' как напечатанные?',
-               'Ведомостей на сегодня нет') }}
+<div class="for-day" id="for-day">
+  <h2>{{ target.title }}</h2>
+  <p class="muted">Ведомость печатают на каждый экзамен, зачёт и дифзачёт. Экзаменационные листы с QR-кодами — только на письменные.{% if target.note %} {{ target.note }}{% endif %}</p>
+</div>
 
-{{ print_block('sheets', 'sheets', 'Экзаменационные листы', 'file', sheets_today, sheets_left,
-               '/sheets-all', '', 'Отметить листы для ' ~ plural(sheets_left, 'экзамена', 'экзаменов', 'экзаменов') ~ ' как напечатанные?',
-               'Экзаменационных листов на сегодня нет') }}
+{{ print_block('vedomosti', 'vedomost', 'Ведомости', '', 'printer',
+               'Все экзамены, зачёты и дифзачёты ' ~ target.short ~ ' — письменные, устные и компьютерные.',
+               vedomosti_today, vedomosti_left, '/print-all',
+               'Отметить ' ~ plural(vedomosti_left, 'ведомость', 'ведомости', 'ведомостей') ~ ' как напечатанные?',
+               'Экзаменов и зачётов ' ~ target.short ~ ' нет — ведомости печатать не нужно.') }}
+
+{{ print_block('sheets', 'sheets', 'Экзаменационные листы', 'QR-коды', 'file',
+               'Только письменные ' ~ target.short ~ ' — на них нужно распечатать листы с QR-кодами.',
+               sheets_today, sheets_left, '/sheets-all',
+               'Отметить листы для ' ~ plural(sheets_left, 'экзамена', 'экзаменов', 'экзаменов') ~ ' как напечатанные?',
+               ('Письменных экзаменов ' if vedomosti_today else 'Экзаменов и зачётов ') ~ target.short ~ ' нет — листы с QR-кодами печатать не нужно.') }}
 
 <section class="card-dark" id="close-soon">
   <h2>{{ ico('clock', 22) }} Нужно закрыть — скоро блокировка <span class="count">{{ close_soon|length }}</span></h2>
@@ -137,8 +153,9 @@
 <div class="modal" id="sum">
   <div class="box">
     <h2>Сводка на сегодня</h2>
+    <p>{{ target.title }}.</p>
     <p>Напечатать ведомостей: <strong>{{ vedomosti_left }}</strong>.</p>
-    <p>Напечатать листов: <strong>{{ sheets_left }}</strong>.</p>
+    <p>Напечатать экз. листов (QR): <strong>{{ sheets_left }}</strong>.</p>
     <p>Закрыть до блокировки: <strong>{{ close_soon|length }}</strong>.</p>
     <p>Просрочено: <strong>{{ overdue|length }}</strong>.</p>
     <button class="btn" type="button" onclick="document.getElementById('sum').remove()">Понятно</button>

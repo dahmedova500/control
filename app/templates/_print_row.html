@@ -2,11 +2,11 @@
 <div class="stmt {{ 'done' if done else '' }}" data-dir="{{ s.direction }}" data-teacher="{{ s.teacher or 'Без преподавателя' }}">
   <div class="stmt-main">
     <div class="stmt-title" title="{{ s.subject }}">
-      <span class="num">{% if s.exam_time %}{{ s.exam_time }}{% else %}—{% endif %}</span>
+      <span class="num">{% if target.multi %}{{ s.exam_date.strftime('%d.%m') }} · {% endif %}{% if s.exam_time %}{{ s.exam_time }}{% else %}—{% endif %}</span>
       — {{ s.subject }}
     </div>
     <div class="stmt-meta">
-      {{ s.direction }} · {{ s.course }} курс · гр. {{ s.group_name }}
+      {{ s.direction }} · {{ s.course }} курс · гр. {{ s.group_name }} · {{ s.kind }}
       {% if s.room %} · ауд. {{ s.room }}{% endif %}
       {% if s.teacher %} · {{ s.teacher }}{% endif %}
     </div>
@@ -18,6 +18,8 @@
         <form method="post" action="/print/{{ s.id }}">
           <button class="btn" type="submit">Напечатано</button>
         </form>
+      {% elif s.status in ['closed', 'closed_late'] %}
+        <span class="done-mark">{{ ico('check', 16) }} закрыта</span>
       {% else %}
         <span class="done-mark">{{ ico('check', 16) }} {{ s.actual_print_date.strftime('%d.%m') if s.actual_print_date else '' }}</span>
         <form method="post" action="/undo/{{ s.id }}" onsubmit="return confirm('Отменить печать ведомости? Листы не изменятся.');">

@@ -70,7 +70,7 @@
       {% endfor %}
     {% endif %}
     {% if selected.print_sheets %}
-      <p class="panel-label">Листы</p>
+      <p class="panel-label">Экзаменационные листы (QR-коды)</p>
       {% for s, info in selected.print_sheets %}
         {% with why='к экзамену ' + s.exam_date.strftime('%d.%m'), act='sheets' %}
           {% include "_day_line.html" %}
@@ -116,7 +116,7 @@
       {% endfor %}
     {% endif %}
     {% if selected.next_print_sheets %}
-      <p class="panel-label">Листы</p>
+      <p class="panel-label">Экзаменационные листы (QR-коды)</p>
       {% for s, info in selected.next_print_sheets %}
         {% with why='к экзамену ' + s.exam_date.strftime('%d.%m'), act='sheets' %}
           {% include "_day_line.html" %}

@@ -18,6 +18,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,11 +26,11 @@ sys.path.insert(0, str(ROOT))
 
 OUT = ROOT / "docs"
 PORT = 8765
-DEMO_TODAY = "2026-12-05"  # суббота: видно правило «экзамен в понедельник — печать в субботу»
+DEMO_TODAY = "2026-12-07"  # понедельник: завтра 8-е — письменные и устные экзамены в одном дне
 DEMO_MONTHS = {(2026, 11), (2026, 12), (2027, 1)}
 
 BANNER = """
-<div class="demo-banner">Демо на тестовых данных: это снимок страниц, действия не сохраняются.</div>
+<div class="demo-banner">Демо на тестовых данных: «сегодня» здесь — DEMO_TODAY_TEXT. Это снимок страниц, действия не сохраняются.</div>
 <div class="demo-toast" id="demo-toast" hidden>Это демо — действие не выполняется. В настоящей программе кнопка работает.</div>
 <style>
   .demo-banner { background: var(--warn-bg); color: var(--warn-ink); text-align: center; font-size: 13px; font-weight: 500; padding: 8px 16px; }
@@ -143,7 +144,10 @@ def convert(html: str, queue: list[str]) -> str:
         return f'{attr}="{name}"'
 
     html = LINK.sub(repl, html)
-    html = html.replace("<body>", "<body>" + BANNER, 1)
+    from app.services import format_long
+
+    banner = BANNER.replace("DEMO_TODAY_TEXT", format_long(date.fromisoformat(DEMO_TODAY)))
+    html = html.replace("<body>", "<body>" + banner, 1)
     return html.replace("</body>", SCRIPT + "</body>", 1)
 
 

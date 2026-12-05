@@ -5,6 +5,8 @@ from app.dates import (
     days_left,
     is_blocked,
     is_soon,
+    next_exam_days,
+    normalize_form,
     planned_print_date,
     sheets_needed,
 )
@@ -47,3 +49,41 @@ def test_sheets_only_for_written():
     assert sheets_needed("защита") is False
     assert sheets_needed("устно") is False
     assert sheets_needed("показ") is False
+
+
+def test_written_form_spelled_differently():
+    for form in ("Письменно", "письменный экзамен", "Письменная работа", "письм."):
+        assert sheets_needed(form) is True
+    assert normalize_form("Устный зачёт") == "устно"
+    assert sheets_needed("Комп. экзамен") is False
+
+
+def test_next_exam_days_weekday_is_tomorrow():
+    # 7 декабря 2026 — понедельник
+    assert next_exam_days(date(2026, 12, 7)) == [date(2026, 12, 8)]
+
+
+def test_next_exam_days_saturday_covers_monday():
+    assert next_exam_days(date(2026, 12, 5)) == [date(2026, 12, 6), date(2026, 12, 7)]
+
+
+def test_next_exam_days_skip_holidays():
+    holidays = {date(2027, 1, d) for d in range(1, 9)}
+    # 31 декабря 2026 — четверг; 1–8 января праздники, 9 января — рабочая суббота
+    days = next_exam_days(date(2026, 12, 31), holidays)
+    assert days[0] == date(2027, 1, 1)
+    assert days[-1] == date(2027, 1, 9)
+
+
+def test_next_exam_days_match_print_rule():
+    # В рабочий день «к каким экзаменам готовимся» — это ровно те, у кого день печати сегодня.
+    holidays = {date(2027, 1, d) for d in range(1, 9)}
+    day = date(2026, 12, 1)
+    while day < date(2027, 2, 1):
+        ahead = set(next_exam_days(day, holidays))
+        for offset in range(1, 20):
+            exam = date.fromordinal(day.toordinal() + offset)
+            printed_today = planned_print_date(exam, holidays) == day
+            if day.weekday() != 6 and day not in holidays:
+                assert (exam in ahead) == printed_today
+        day = date.fromordinal(day.toordinal() + 1)

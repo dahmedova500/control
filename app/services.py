@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 from io import BytesIO
@@ -16,6 +17,7 @@ from app.dates import (
     days_left,
     is_working_day,
     last_safe_day,
+    next_exam_days,
     planned_print_date,
     sheets_needed,
     today_in_tz,
@@ -299,27 +301,61 @@ def extra(s: Statement, db: Session, t: date | None = None) -> dict:
     }
 
 
+def _group_key(name: str) -> tuple:
+    """Группы по порядку: 2 раньше 10, «1_ПД» рядом с 1."""
+    m = re.match(r"\d+", name or "")
+    return (int(m.group()) if m else 10**6, name or "")
+
+
+def prep_target(t: date, prep_days: list[date], exam_dates: set[date]) -> dict:
+    """На какой день сегодня готовят ведомости и листы — подписи для экрана «Сегодня»."""
+    tomorrow = t + timedelta(days=1)
+    dates = sorted(exam_dates) or prep_days[-1:]
+    if len(dates) == 1:
+        day = dates[0]
+        if day == tomorrow:
+            title = f"На завтра — {weekday_ru(day)}, {day_month(day)}"
+            short = "на завтра"
+        else:
+            title = f"На {weekday_acc(day)}, {day_month(day)}"
+            short = f"на {weekday_acc(day)}"
+    else:
+        title = "На ближайшие дни — " + ", ".join(day_month(d) for d in dates)
+        short = "на ближайшие дни"
+    note = ""
+    if len(prep_days) > 1:
+        note = f"Завтра выходной, поэтому всё на {weekday_acc(prep_days[-1])} печатают сегодня."
+    return {"title": title, "short": short, "note": note, "dates": dates, "multi": len(dates) > 1}
+
+
 def dashboard(db: Session) -> dict:
     refresh_statuses(db)
     t = today(db)
     rem = reminder_days(db)
+    # Экзамены, к которым готовятся сегодня: завтрашние, а перед выходным — до первого рабочего дня.
+    prep_days = next_exam_days(t, holidays_set(db))
+    ahead_days = set(prep_days)
     items = list(db.scalars(select(Statement).order_by(Statement.exam_date, Statement.exam_time)).all())
-    print_today, close_soon, waiting, overdue, tomorrow, closed_today = [], [], [], [], [], []
+    close_soon, waiting, overdue, tomorrow, closed_today = [], [], [], [], []
     vedomosti_today, sheets_today = [], []
     for s in items:
         info = extra(s, db, t)
         rec = (s, info)
-        if s.planned_print_date == t and s.status not in {"closed", "closed_late"}:
+        ahead = s.exam_date in ahead_days
+        # Ведомость есть у любого экзамена, зачёта и дифзачёта — в блок попадают все формы.
+        if ahead:
             vedomosti_today.append(rec)
-            if info["need_sheets"]:
-                sheets_today.append(rec)
-            if s.status == "waiting_print":
-                print_today.append(rec)
+        # Экзаменационные листы (с QR-кодами) печатают только на письменные.
+        # Считается отдельно: статус ведомости на этот блок не влияет.
+        if ahead and info["need_sheets"]:
+            sheets_today.append(rec)
         if s.status == "printed" and info["soon"]:
             close_soon.append(rec)
         elif s.status == "printed" and info["days_left"] is not None and info["days_left"] > rem:
             waiting.append(rec)
-        if s.status == "blocked" or info["overdue_print"] or info["overdue_sheets"]:
+        # То, что уже стоит в блоках «на завтра», в «Просрочено» не дублируется.
+        late = (info["overdue_print"] or info["overdue_sheets"]) and not ahead
+        if s.status == "blocked" or late:
             overdue.append(rec)
         if s.exam_date == t + timedelta(days=1):
             tomorrow.append(rec)
@@ -328,20 +364,22 @@ def dashboard(db: Session) -> dict:
     close_soon.sort(key=lambda x: x[1]["days_left"] or 99)
 
     def _task_sort(done):
-        return lambda rec: (1 if done(rec[0]) else 0, rec[0].exam_time or "", rec[0].subject)
+        return lambda rec: (
+            1 if done(rec[0]) else 0,
+            rec[0].exam_date,
+            rec[0].exam_time or "",
+            rec[0].subject,
+            _group_key(rec[0].group_name),
+        )
 
     vedomosti_today.sort(key=_task_sort(lambda s: s.status != "waiting_print"))
     sheets_today.sort(key=_task_sort(lambda s: s.sheets_printed))
-    print_sheets = [x for x in print_today if x[1]["need_sheets"]]
-    print_only = [x for x in print_today if not x[1]["need_sheets"]]
     vedomosti_left = sum(1 for s, _ in vedomosti_today if s.status == "waiting_print")
     sheets_left = sum(1 for s, _ in sheets_today if not s.sheets_printed)
     urgent = vedomosti_left + sheets_left + len(close_soon) + len(overdue)
     return {
         "today": t,
-        "print_today": print_today,
-        "print_sheets": print_sheets,
-        "print_only": print_only,
+        "target": prep_target(t, prep_days, {s.exam_date for s, _ in vedomosti_today}),
         "vedomosti_today": vedomosti_today,
         "sheets_today": sheets_today,
         "vedomosti_left": vedomosti_left,
@@ -502,6 +540,16 @@ def plural(n: int, one: str, few: str, many: str) -> str:
 def weekday_ru(d: date) -> str:
     names = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
     return names[d.weekday()]
+
+
+def weekday_acc(d: date) -> str:
+    """Для подписи «на понедельник», «на среду»."""
+    names = ["понедельник", "вторник", "среду", "четверг", "пятницу", "субботу", "воскресенье"]
+    return names[d.weekday()]
+
+
+def day_month(d: date) -> str:
+    return f"{d.day} {month_ru(d.month)}"
 
 
 def month_ru(n: int) -> str:
