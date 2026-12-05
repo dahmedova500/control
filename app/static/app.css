@@ -234,9 +234,9 @@ nav.main-nav a.active {
   padding: 0 8px;
   margin-left: 6px;
   border-radius: var(--radius-pill);
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -272,27 +272,40 @@ nav.main-nav a.active {
 .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin: 32px 0 48px;
+  gap: 12px;
+  margin: 0 0 8px;
 }
 .stat {
+  display: block;
+  text-decoration: none;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  padding: 24px;
+  padding: 16px 18px;
+  transition: border-color 160ms ease;
 }
+.stat:hover { border-color: var(--ink-3); }
 .stat-num {
-  font-size: clamp(48px, 6vw, 64px);
+  font-size: 2.25rem;
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .stat-label {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 13px;
   color: var(--ink-2);
 }
+.stat-warn { background: var(--warn-bg); border-color: transparent; }
+.stat-warn .stat-num, .stat-warn .stat-label { color: var(--warn-ink); }
+.stat-danger { background: var(--danger-bg); border-color: transparent; }
+.stat-danger .stat-num, .stat-danger .stat-label { color: var(--danger-ink); }
+
+.card-alert { border-color: var(--danger-ink); }
+.card-alert > h2 { color: var(--danger-ink); }
+.card-alert > h2 .count { background: var(--danger-bg); color: var(--danger-ink); }
+section[id] { scroll-margin-top: 88px; }
 
 .empty {
   text-align: center;
@@ -753,3 +766,82 @@ hr.line {
   .stats { grid-template-columns: 1fr 1fr; }
   .stat-num { font-size: 40px; }
 }
+
+/* Compact edit button in rows */
+.edit-btn { padding: 0; width: 44px; }
+
+/* Statements table */
+.result-count { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
+table.data th, table.data td { padding: 12px 14px; }
+table.data tbody tr:last-child td { border-bottom: 0; }
+table.data .stmt-title { font-size: 15px; }
+table.data .stmt-meta { margin-top: 2px; }
+.nowrap { white-space: nowrap; }
+.date-cell { white-space: nowrap; }
+.date-cell strong { display: block; font-weight: 600; }
+.date-cell span { font-size: 13px; color: var(--ink-2); }
+.actions-cell { width: 1%; }
+.actions-cell .actions { flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+.actions-cell .btn.icon-only { width: 36px; min-height: 36px; height: 36px; }
+
+.filters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.filters .f-grow { grid-column: span 2; }
+.filters .f-go { grid-column: span 2; justify-self: end; }
+
+/* Calendar tags */
+.cal-nav { margin-top: 24px; }
+.cal-nav h1 { min-width: 9.5em; text-align: center; text-transform: capitalize; }
+.dots { gap: 4px 8px; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.tag i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  display: block;
+}
+.tag.print i { background: var(--ink); }
+.tag.print { color: var(--ink); }
+.tag.block i { background: var(--danger-ink); }
+.tag.block { color: var(--danger-ink); }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 4px 0; }
+
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  h1, .h1 { font-size: 1.5rem; }
+  .card, .card-dark { padding: 14px; }
+  .card-head { flex-direction: column; gap: 10px; }
+  .card-head h2, .card > h2, .card-dark > h2 { display: block; font-size: 1.1rem; }
+  .card-head h2 svg, .card > h2 svg, .card-dark > h2 svg { vertical-align: -4px; margin-right: 4px; }
+  .card-head form, .card-head form .btn { width: 100%; }
+  .stmt-side { width: 100%; justify-content: flex-start; }
+  .actions .edit-btn { flex: 0 0 44px; }
+  .filters { grid-template-columns: 1fr 1fr; padding: 12px; }
+  .filters .f-go { grid-column: 1 / -1; justify-self: stretch; }
+  .stat { padding: 12px 14px; }
+  .stat-num { font-size: 1.75rem; }
+  .cal-nav h1 { min-width: 0; flex: 1; }
+  .tag { font-size: 11px; gap: 3px; }
+}
+
+/* Calendar day panel: text on its own line, status and action below */
+.day-line .stmt-main { flex: 1 0 100%; }
+.day-line .stmt-side { width: 100%; justify-content: flex-start; }
+.day-line .btn { min-height: 36px; padding: 0 14px; font-size: 14px; }

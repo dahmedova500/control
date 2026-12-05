@@ -45,7 +45,7 @@
           <button class="btn danger" type="submit" title="Отменить">{{ ico('undo', 16) }} Отменить</button>
         </form>
       {% endif %}
-      <a class="btn ghost" href="/statements/{{ s.id }}/edit" title="Изменить">{{ ico('edit', 16) }} Изменить</a>
+      <a class="btn ghost edit-btn" href="/statements/{{ s.id }}/edit" title="Изменить" aria-label="Изменить">{{ ico('edit', 16) }}</a>
     </div>
   </div>
 </div>

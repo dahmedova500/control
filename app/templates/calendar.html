@@ -19,16 +19,22 @@
           <a class="cell {{ 'off' if cell.off else '' }} {{ 'today' if cell.is_today else '' }} {{ 'selected' if selected and selected.date == cell.date else '' }}" href="/calendar/{{ cell.date.isoformat() }}">
             <span class="dayn">{{ cell.date.day }}</span>
             <span class="dots">
-              {% if cell.print %}<i class="print" title="Печать"></i>{% endif %}
-              {% if cell.block %}<i class="block" title="Блокировка"></i>{% endif %}
-              {% if cell.written %}<i class="written" title="Письменные"></i>{% endif %}
+              {% if cell.exams %}<span class="tag exam" title="Экзаменов в этот день: {{ cell.exams }}"><i></i>{{ cell.exams }}</span>{% endif %}
+              {% if cell.print %}<span class="tag print" title="Напечатать ведомостей: {{ cell.print }}"><i></i>{{ cell.print }}</span>{% endif %}
+              {% if cell.block %}<span class="tag block" title="Блокируется ведомостей: {{ cell.block }}"><i></i>{{ cell.block }}</span>{% endif %}
             </span>
           </a>
         {% else %}
           <div class="cell off"></div>
         {% endif %}
       {% endfor %}
+      {% for _ in range((7 - cells|length % 7) % 7) %}<div class="cell off"></div>{% endfor %}
     </div>
+    <p class="legend">
+      <span class="tag exam"><i></i>экзамены</span>
+      <span class="tag print"><i></i>печать ведомостей</span>
+      <span class="tag block"><i></i>блокировка</span>
+    </p>
   </div>
 
   {% if selected %}

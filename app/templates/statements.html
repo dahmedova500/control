@@ -55,23 +55,25 @@
   <div class="f-go"><button class="btn" type="submit">Показать</button></div>
 </form>
 
+{% set has_teacher = rows | map(attribute=0) | selectattr('teacher') | list | length > 0 %}
+<p class="result-count">Найдено: {{ rows|length }}</p>
 <div class="table-wrap">
 <table class="data">
   <thead>
     <tr>
-      <th>Дата</th><th>Предмет</th><th>Группа</th><th>Преподаватель</th><th>Форма</th><th>Листы</th><th>Статус</th><th>Осталось</th><th></th>
+      <th>Дата</th><th>Предмет</th><th>Группа</th>{% if has_teacher %}<th>Преподаватель</th>{% endif %}<th>Форма</th><th>Листы</th><th>Статус</th><th>Осталось</th><th></th>
     </tr>
   </thead>
   <tbody>
     {% for s, info in rows %}
     <tr>
-      <td class="num">{{ s.exam_date.strftime('%d.%m') }} {{ s.exam_time }}</td>
+      <td class="num date-cell"><strong>{{ s.exam_date.strftime('%d.%m') }}</strong><span>{{ s.exam_time }}</span></td>
       <td>
         <div class="stmt-title" title="{{ s.subject }}">{{ s.subject }}</div>
         <div class="stmt-meta">{{ s.direction }}</div>
       </td>
-      <td>{{ s.group_name }} / {{ s.course }} к.</td>
-      <td>{{ s.teacher or "—" }}</td>
+      <td class="nowrap">гр. {{ s.group_name }}<div class="stmt-meta">{{ s.course }} курс</div></td>
+      {% if has_teacher %}<td>{{ s.teacher or "—" }}</td>{% endif %}
       <td>{{ s.form }}</td>
       <td>
         {% if info.sheets_state == 'printed' %}<span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
@@ -80,7 +82,7 @@
       </td>
       <td>{{ badge(s, info) }}</td>
       <td class="num">{% if info.days_left is not none %}{{ info.days_left }}{% else %}—{% endif %}</td>
-      <td>
+      <td class="actions-cell">
         <div class="actions">
           {% if s.status=='waiting_print' %}
           <form method="post" action="/print/{{ s.id }}"><button class="btn icon-only" type="submit" title="Напечатано">{{ ico('printer', 16) }}</button></form>
@@ -88,13 +90,15 @@
           {% if s.status in ['printed','blocked'] %}
           <form method="post" action="/close/{{ s.id }}" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта">{{ ico('check', 16) }}</button></form>
           {% endif %}
+          {% if s.status != 'waiting_print' %}
           <form method="post" action="/undo/{{ s.id }}" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить">{{ ico('undo', 16) }}</button></form>
+          {% endif %}
           <a class="btn icon-only" href="/statements/{{ s.id }}/edit" title="Изменить">{{ ico('edit', 16) }}</a>
         </div>
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="9">Ничего не найдено.</td></tr>
+    <tr><td colspan="{{ 9 if has_teacher else 8 }}">Ничего не найдено.</td></tr>
     {% endfor %}
   </tbody>
 </table>
