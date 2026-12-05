@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -121,6 +122,11 @@ def target(url: str) -> str | None:
     return None
 
 
+def static_version(url: str) -> str:
+    data = (ROOT / "app" / url.lstrip("/")).read_bytes()
+    return hashlib.sha1(data).hexdigest()[:8]
+
+
 LINK = re.compile(r'\b(href|src)="(/[^"]*)"')
 
 
@@ -128,7 +134,8 @@ def convert(html: str, queue: list[str]) -> str:
     def repl(m: re.Match) -> str:
         attr, url = m[1], m[2].replace("&amp;", "&")
         if url.startswith("/static/"):
-            return f'{attr}="{url[1:]}"'
+            # метка версии: после обновления демо браузер не берёт старый файл из кэша
+            return f'{attr}="{url[1:]}?v={static_version(url)}"'
         name = target(url)
         if name is None:
             return f'{attr}="#" data-demo-off'
