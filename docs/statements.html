@@ -1,0 +1,1683 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Все ведомости</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("vedomosti-theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="static/css/theme.css" />
+  <link rel="stylesheet" href="static/app.css" />
+</head>
+<body>
+<div class="demo-banner">Демо на тестовых данных: это снимок страниц, действия не сохраняются.</div>
+<div class="demo-toast" id="demo-toast" hidden>Это демо — действие не выполняется. В настоящей программе кнопка работает.</div>
+<style>
+  .demo-banner { background: var(--warn-bg); color: var(--warn-ink); text-align: center; font-size: 13px; font-weight: 500; padding: 8px 16px; }
+  .demo-toast { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg);
+    padding: 12px 18px; border-radius: 999px; font-size: 14px; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+</style>
+
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+        Контроль ведомостей
+      </a>
+      <nav class="main-nav">
+        <a href="index.html" class="">Сегодня</a>
+        <a href="calendar.html" class="">Календарь</a>
+        <a href="statements.html" class="active">Все ведомости</a>
+        <a href="upload.html" class="">Загрузка</a>
+        <a href="settings.html" class="">Настройки</a>
+      </nav>
+      <div class="top-tools">
+        <span class="today-chip">05.12.2026</span>
+        <a class="bell" href="index.html" title="Срочные дела">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="bell-n">18</span>
+        </a>
+        <button class="theme-btn" type="button" id="theme-toggle" title="Светлая или тёмная тема" aria-label="Переключить тему">
+          <span class="i-sun"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg></span>
+          <span class="i-moon" hidden><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/></svg></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="wrap">
+    
+<div class="page-head">
+  <h1>Все ведомости</h1>
+  <div class="page-actions">
+    <a class="btn" href="statements-new.html"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Добавить</a>
+    <a class="btn sec" href="#" data-demo-off><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Выгрузить в Excel</a>
+  </div>
+</div>
+
+
+
+<form class="filters" method="get">
+  <div class="f-date"><label>С даты</label><input type="date" name="date_from" value="" /></div>
+  <div class="f-date"><label>По дату</label><input type="date" name="date_to" value="" /></div>
+  <div class="f-grow">
+    <label>Направление</label>
+    <input list="dirs" name="direction" value="" />
+    <datalist id="dirs"><option value="ИСиП (09.02.07 Информационные системы и программирование)"></option><option value="ОИБАС (10.02.05 Обеспечение информационной безопасности автоматизированных систем)"></option><option value="ПД (40.02.02 Правоохранительная деятельность)"></option><option value="ПСА (40.02.04 Юриспруденция, судебное администрирование)"></option><option value="ПСО (40.02.04 Юриспруденция, социальное обеспечение)"></option><option value="РУПО"></option><option value="ТЭСИС"></option><option value="ЭБПК (20.02.01 Экологическая безопасность природных комплексов)"></option></datalist>
+  </div>
+  <div class="f-sm"><label>Курс</label><input name="course" value="" /></div>
+  <div class="f-md">
+    <label>Статус</label>
+    <select name="status">
+      <option value="">Все</option>
+      
+        <option value="waiting_print" >Ждёт печати</option>
+      
+        <option value="printed" >Напечатана</option>
+      
+        <option value="closed" >Закрыта</option>
+      
+        <option value="blocked" >Заблокирована</option>
+      
+        <option value="closed_late" >Закрыта с опозданием</option>
+      
+    </select>
+  </div>
+  <div class="f-md">
+    <label>Форма</label>
+    <select name="form">
+      <option value="">Все</option>
+      
+        <option value="письменно" >письменно</option>
+      
+        <option value="комп. экз." >комп. экз.</option>
+      
+        <option value="защита" >защита</option>
+      
+        <option value="устно" >устно</option>
+      
+        <option value="показ" >показ</option>
+      
+    </select>
+  </div>
+  <div class="f-md">
+    <label>Листы</label>
+    <select name="sheets">
+      <option value="" selected>Все</option>
+      <option value="needed" >Нужны</option>
+      <option value="printed" >Напечатаны</option>
+      <option value="none" >Не нужны</option>
+    </select>
+  </div>
+  <div class="f-grow"><label>Поиск</label><input name="q" value="" placeholder="предмет или группа" /></div>
+  <div class="f-go"><button class="btn" type="submit">Показать</button></div>
+</form>
+
+
+<p class="result-count">Найдено: 23</p>
+<div class="table-wrap">
+<table class="data">
+  <thead>
+    <tr>
+      <th>Дата</th><th>Предмет</th><th>Группа</th><th>Форма</th><th>Листы</th><th>Статус</th><th>Осталось</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    
+    <tr>
+      <td class="num date-cell"><strong>03.12</strong><span>09:00</span></td>
+      <td>
+        <div class="stmt-title" title="Русский язык">Русский язык</div>
+        <div class="stmt-meta">РУПО</div>
+      </td>
+      <td class="nowrap">гр. 1_ПД<div class="stmt-meta">1 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-danger"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/16"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-16-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>04.12</strong><span>12:10</span></td>
+      <td>
+        <div class="stmt-title" title="Правовое обеспечение">Правовое обеспечение</div>
+        <div class="stmt-meta">ИСиП (09.02.07 Информационные системы и программирование)</div>
+      </td>
+      <td class="nowrap">гр. 5<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-danger"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/15"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-15-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>05.12</strong><span>09:00</span></td>
+      <td>
+        <div class="stmt-title" title="Гражданский процесс">Гражданский процесс</div>
+        <div class="stmt-meta">ПСА (40.02.04 Юриспруденция, судебное администрирование)</div>
+      </td>
+      <td class="nowrap">гр. 3<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-danger"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/18"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-18-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>06.12</strong><span>08:30</span></td>
+      <td>
+        <div class="stmt-title" title="Разработка программных модулей">Разработка программных модулей</div>
+        <div class="stmt-meta">ИСиП (09.02.07 Информационные системы и программирование)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/1"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-1-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>06.12</strong><span>08:30</span></td>
+      <td>
+        <div class="stmt-title" title="Разработка программных модулей">Разработка программных модулей</div>
+        <div class="stmt-meta">ИСиП (09.02.07 Информационные системы и программирование)</div>
+      </td>
+      <td class="nowrap">гр. 4<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/2"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-2-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>06.12</strong><span>08:30</span></td>
+      <td>
+        <div class="stmt-title" title="Теория государства и права">Теория государства и права</div>
+        <div class="stmt-meta">ПСО (40.02.04 Юриспруденция, социальное обеспечение)</div>
+      </td>
+      <td class="nowrap">гр. 3<div class="stmt-meta">2 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/23"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-23-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>06.12</strong><span>10:00</span></td>
+      <td>
+        <div class="stmt-title" title="Физическая культура">Физическая культура</div>
+        <div class="stmt-meta">ПСО (40.02.04 Юриспруденция, социальное обеспечение)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">3 курс</div></td>
+      
+      <td>показ</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/4"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-4-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>06.12</strong><span>10:00</span></td>
+      <td>
+        <div class="stmt-title" title="Физическая культура">Физическая культура</div>
+        <div class="stmt-meta">ПСО (40.02.04 Юриспруденция, социальное обеспечение)</div>
+      </td>
+      <td class="nowrap">гр. 2<div class="stmt-meta">3 курс</div></td>
+      
+      <td>показ</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/5"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-5-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>07.12</strong><span>12:10</span></td>
+      <td>
+        <div class="stmt-title" title="Экономика и управление">Экономика и управление</div>
+        <div class="stmt-meta">ОИБАС (10.02.05 Обеспечение информационной безопасности автоматизированных систем)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/3"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-3-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>07.12</strong><span>14:00</span></td>
+      <td>
+        <div class="stmt-title" title="Экологический мониторинг">Экологический мониторинг</div>
+        <div class="stmt-meta">ЭБПК (20.02.01 Экологическая безопасность природных комплексов)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">2 курс</div></td>
+      
+      <td>защита</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/14"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-14-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>08.12</strong><span>10:00</span></td>
+      <td>
+        <div class="stmt-title" title="Философия">Философия</div>
+        <div class="stmt-meta">ЭБПК (20.02.01 Экологическая безопасность природных комплексов)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/6"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-6-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>09.12</strong><span>14:00</span></td>
+      <td>
+        <div class="stmt-title" title="Безопасность жизнедеятельности">Безопасность жизнедеятельности</div>
+        <div class="stmt-meta">ПД (40.02.02 Правоохранительная деятельность)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">2 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
+        
+      </td>
+      <td><span class="badge badge-warn"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">2</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/7" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/7" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-7-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>09.12</strong><span>14:00</span></td>
+      <td>
+        <div class="stmt-title" title="Безопасность жизнедеятельности">Безопасность жизнедеятельности</div>
+        <div class="stmt-meta">ПД (40.02.02 Правоохранительная деятельность)</div>
+      </td>
+      <td class="nowrap">гр. 2<div class="stmt-meta">2 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
+        
+      </td>
+      <td><span class="badge badge-warn"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">2</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/8" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/8" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-8-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>10.12</strong><span>14:00</span></td>
+      <td>
+        <div class="stmt-title" title="Физическая культура">Физическая культура</div>
+        <div class="stmt-meta">ОИБАС (10.02.05 Обеспечение информационной безопасности автоматизированных систем)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">2 курс</div></td>
+      
+      <td>показ</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-warn"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">2</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/13" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/13" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-13-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>11.12</strong><span>10:00</span></td>
+      <td>
+        <div class="stmt-title" title="Судебное делопроизводство">Судебное делопроизводство</div>
+        <div class="stmt-meta">ПСА (40.02.04 Юриспруденция, судебное администрирование)</div>
+      </td>
+      <td class="nowrap">гр. 2<div class="stmt-meta">3 курс</div></td>
+      
+      <td>устно</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">5</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/10" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/10" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-10-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>11.12</strong><span>12:10</span></td>
+      <td>
+        <div class="stmt-title" title="Гражданский процесс">Гражданский процесс</div>
+        <div class="stmt-meta">ПСА (40.02.04 Юриспруденция, судебное администрирование)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">5</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/9" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/9" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-9-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>12.12</strong><span>12:10</span></td>
+      <td>
+        <div class="stmt-title" title="Физическая культура">Физическая культура</div>
+        <div class="stmt-meta">ИСиП (09.02.07 Информационные системы и программирование)</div>
+      </td>
+      <td class="nowrap">гр. 2<div class="stmt-meta">2 курс</div></td>
+      
+      <td>показ</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-danger"><i class="badge-dot"></i>Заблокирована</span></td>
+      <td class="num">-1</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/20" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/20" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-20-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>13.12</strong><span>14:00</span></td>
+      <td>
+        <div class="stmt-title" title="Основы философии">Основы философии</div>
+        <div class="stmt-meta">ИСиП (09.02.07 Информационные системы и программирование)</div>
+      </td>
+      <td class="nowrap">гр. 2<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">5</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/11" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/11" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-11-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>13.12</strong><span>14:00</span></td>
+      <td>
+        <div class="stmt-title" title="Основы философии">Основы философии</div>
+        <div class="stmt-meta">ИСиП (09.02.07 Информационные системы и программирование)</div>
+      </td>
+      <td class="nowrap">гр. 3<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">5</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/12" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/12" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-12-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>14.12</strong><span>10:00</span></td>
+      <td>
+        <div class="stmt-title" title="Специальная техника">Специальная техника</div>
+        <div class="stmt-meta">ПД (40.02.02 Правоохранительная деятельность)</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">3 курс</div></td>
+      
+      <td>устно</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span></td>
+      <td class="num">5</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          <form method="post" action="/close/21" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');"><button class="btn icon-only" type="submit" title="Закрыта"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>
+          
+          
+          <form method="post" action="/undo/21" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-21-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>15.12</strong><span>11:00</span></td>
+      <td>
+        <div class="stmt-title" title="Теоретические основы">Теоретические основы</div>
+        <div class="stmt-meta">ТЭСИС</div>
+      </td>
+      <td class="nowrap">гр. 1<div class="stmt-meta">2 курс</div></td>
+      
+      <td>комп. экз.</td>
+      <td>
+        <span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/17"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-17-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>16.12</strong><span>14:00</span></td>
+      <td>
+        <div class="stmt-title" title="Основы бережливого производства">Основы бережливого производства</div>
+        <div class="stmt-meta">ЭБПК (20.02.01 Экологическая безопасность природных комплексов)</div>
+      </td>
+      <td class="nowrap">гр. 2<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        
+      </td>
+      <td><span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span></td>
+      <td class="num">—</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          <form method="post" action="/print/22"><button class="btn icon-only" type="submit" title="Напечатано"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button></form>
+          
+          
+          
+          <a class="btn icon-only" href="statements-22-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+    <tr>
+      <td class="num date-cell"><strong>17.12</strong><span>13:00</span></td>
+      <td>
+        <div class="stmt-title" title="Основы философии">Основы философии</div>
+        <div class="stmt-meta">ОИБАС (10.02.05 Обеспечение информационной безопасности автоматизированных систем)</div>
+      </td>
+      <td class="nowrap">гр. 2<div class="stmt-meta">3 курс</div></td>
+      
+      <td>письменно</td>
+      <td>
+        <span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
+        
+      </td>
+      <td><span class="badge badge-ok"><i class="badge-dot"></i>Закрыта</span></td>
+      <td class="num">3</td>
+      <td class="actions-cell">
+        <div class="actions">
+          
+          
+          
+          <form method="post" action="/undo/19" onsubmit="return confirm('Отменить последнее действие?');"><button class="btn icon-only danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg></button></form>
+          
+          <a class="btn icon-only" href="statements-19-edit.html" title="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+        </div>
+      </td>
+    </tr>
+    
+  </tbody>
+</table>
+</div>
+
+<div class="card-list">
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Русский язык">
+      <span class="num">03.12.2026 · 09:00</span>
+      — Русский язык
+    </div>
+    <div class="stmt-meta">
+      РУПО · 1 курс · гр. 1_ПД
+      
+      
+      · Экзамен · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-danger"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/16">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-16-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Правовое обеспечение">
+      <span class="num">04.12.2026 · 12:10</span>
+      — Правовое обеспечение
+    </div>
+    <div class="stmt-meta">
+      ИСиП (09.02.07 Информационные системы и программирование) · 3 курс · гр. 5
+      
+      
+      · Дифф. зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-danger"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/15">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-15-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Гражданский процесс">
+      <span class="num">05.12.2026 · 09:00</span>
+      — Гражданский процесс
+    </div>
+    <div class="stmt-meta">
+      ПСА (40.02.04 Юриспруденция, судебное администрирование) · 3 курс · гр. 3
+      
+      
+      · Зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-danger"><i class="badge-dot"></i>Ждёт печати</span>
+    <span class="badge badge-warn"><i class="badge-dot"></i>листы</span>
+    <div class="actions">
+      
+        <form method="post" action="/print/18">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-18-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Разработка программных модулей">
+      <span class="num">06.12.2026 · 08:30</span>
+      — Разработка программных модулей
+    </div>
+    <div class="stmt-meta">
+      ИСиП (09.02.07 Информационные системы и программирование) · 3 курс · гр. 1
+      
+      
+      · Дифф. зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/1">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-1-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Разработка программных модулей">
+      <span class="num">06.12.2026 · 08:30</span>
+      — Разработка программных модулей
+    </div>
+    <div class="stmt-meta">
+      ИСиП (09.02.07 Информационные системы и программирование) · 3 курс · гр. 4
+      
+      
+      · Дифф. зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/2">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-2-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Теория государства и права">
+      <span class="num">06.12.2026 · 08:30</span>
+      — Теория государства и права
+    </div>
+    <div class="stmt-meta">
+      ПСО (40.02.04 Юриспруденция, социальное обеспечение) · 2 курс · гр. 3
+      
+      
+      · Экзамен · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/23">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-23-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Физическая культура">
+      <span class="num">06.12.2026 · 10:00</span>
+      — Физическая культура
+    </div>
+    <div class="stmt-meta">
+      ПСО (40.02.04 Юриспруденция, социальное обеспечение) · 3 курс · гр. 1
+      
+      
+      · Зачет · показ
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/4">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-4-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Физическая культура">
+      <span class="num">06.12.2026 · 10:00</span>
+      — Физическая культура
+    </div>
+    <div class="stmt-meta">
+      ПСО (40.02.04 Юриспруденция, социальное обеспечение) · 3 курс · гр. 2
+      
+      
+      · Зачет · показ
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/5">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-5-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Экономика и управление">
+      <span class="num">07.12.2026 · 12:10</span>
+      — Экономика и управление
+    </div>
+    <div class="stmt-meta">
+      ОИБАС (10.02.05 Обеспечение информационной безопасности автоматизированных систем) · 3 курс · гр. 1
+      
+      
+      · Дифф. зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/3">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-3-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Экологический мониторинг">
+      <span class="num">07.12.2026 · 14:00</span>
+      — Экологический мониторинг
+    </div>
+    <div class="stmt-meta">
+      ЭБПК (20.02.01 Экологическая безопасность природных комплексов) · 2 курс · гр. 1
+      
+      
+      · Зачет · защита
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/14">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-14-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Философия">
+      <span class="num">08.12.2026 · 10:00</span>
+      — Философия
+    </div>
+    <div class="stmt-meta">
+      ЭБПК (20.02.01 Экологическая безопасность природных комплексов) · 3 курс · гр. 1
+      
+      
+      · Зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/6">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-6-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Безопасность жизнедеятельности">
+      <span class="num">09.12.2026 · 14:00</span>
+      — Безопасность жизнедеятельности
+    </div>
+    <div class="stmt-meta">
+      ПД (40.02.02 Правоохранительная деятельность) · 2 курс · гр. 1
+      
+      
+      · Зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot warm"></span>
+        <div>
+          <div class="days-num">2 дн.</div>
+          <div class="days-cap">блок 07.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-warn"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/7" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/7" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-7-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Безопасность жизнедеятельности">
+      <span class="num">09.12.2026 · 14:00</span>
+      — Безопасность жизнедеятельности
+    </div>
+    <div class="stmt-meta">
+      ПД (40.02.02 Правоохранительная деятельность) · 2 курс · гр. 2
+      
+      
+      · Зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot warm"></span>
+        <div>
+          <div class="days-num">2 дн.</div>
+          <div class="days-cap">блок 07.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-warn"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/8" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/8" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-8-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Физическая культура">
+      <span class="num">10.12.2026 · 14:00</span>
+      — Физическая культура
+    </div>
+    <div class="stmt-meta">
+      ОИБАС (10.02.05 Обеспечение информационной безопасности автоматизированных систем) · 2 курс · гр. 1
+      
+      
+      · Зачет · показ
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot warm"></span>
+        <div>
+          <div class="days-num">2 дн.</div>
+          <div class="days-cap">блок 07.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-warn"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/13" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/13" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-13-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Судебное делопроизводство">
+      <span class="num">11.12.2026 · 10:00</span>
+      — Судебное делопроизводство
+    </div>
+    <div class="stmt-meta">
+      ПСА (40.02.04 Юриспруденция, судебное администрирование) · 3 курс · гр. 2
+      
+      
+      · Зачет · устно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot "></span>
+        <div>
+          <div class="days-num">5 дн.</div>
+          <div class="days-cap">блок 10.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/10" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/10" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-10-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Гражданский процесс">
+      <span class="num">11.12.2026 · 12:10</span>
+      — Гражданский процесс
+    </div>
+    <div class="stmt-meta">
+      ПСА (40.02.04 Юриспруденция, судебное администрирование) · 3 курс · гр. 1
+      
+      
+      · Зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot "></span>
+        <div>
+          <div class="days-num">5 дн.</div>
+          <div class="days-cap">блок 10.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/9" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/9" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-9-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Физическая культура">
+      <span class="num">12.12.2026 · 12:10</span>
+      — Физическая культура
+    </div>
+    <div class="stmt-meta">
+      ИСиП (09.02.07 Информационные системы и программирование) · 2 курс · гр. 2
+      
+      
+      · Зачет · показ
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot hot"></span>
+        <div>
+          <div class="days-num">-1 дн.</div>
+          <div class="days-cap">блок 04.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-danger"><i class="badge-dot"></i>Заблокирована</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/20" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/20" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-20-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Основы философии">
+      <span class="num">13.12.2026 · 14:00</span>
+      — Основы философии
+    </div>
+    <div class="stmt-meta">
+      ИСиП (09.02.07 Информационные системы и программирование) · 3 курс · гр. 2
+      
+      
+      · Дифф. зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot "></span>
+        <div>
+          <div class="days-num">5 дн.</div>
+          <div class="days-cap">блок 10.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/11" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/11" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-11-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Основы философии">
+      <span class="num">13.12.2026 · 14:00</span>
+      — Основы философии
+    </div>
+    <div class="stmt-meta">
+      ИСиП (09.02.07 Информационные системы и программирование) · 3 курс · гр. 3
+      
+      
+      · Дифф. зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot "></span>
+        <div>
+          <div class="days-num">5 дн.</div>
+          <div class="days-cap">блок 10.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/12" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/12" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-12-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Специальная техника">
+      <span class="num">14.12.2026 · 10:00</span>
+      — Специальная техника
+    </div>
+    <div class="stmt-meta">
+      ПД (40.02.02 Правоохранительная деятельность) · 3 курс · гр. 1
+      
+      
+      · Экзамен · устно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+      <div class="days">
+        <span class="dot "></span>
+        <div>
+          <div class="days-num">5 дн.</div>
+          <div class="days-cap">блок 10.12</div>
+        </div>
+      </div>
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Напечатана</span>
+    
+    <div class="actions">
+      
+      
+      
+        <form method="post" action="/close/21" onsubmit="return confirm('Закрыть эту ведомость? Остальные не изменятся.');">
+          <button class="btn" type="submit">Закрыта</button>
+        </form>
+      
+      
+        <form method="post" action="/undo/21" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-21-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Теоретические основы">
+      <span class="num">15.12.2026 · 11:00</span>
+      — Теоретические основы
+    </div>
+    <div class="stmt-meta">
+      ТЭСИС · 2 курс · гр. 1
+      
+      
+      · Экзамен · комп. экз.
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/17">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-17-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Основы бережливого производства">
+      <span class="num">16.12.2026 · 14:00</span>
+      — Основы бережливого производства
+    </div>
+    <div class="stmt-meta">
+      ЭБПК (20.02.01 Экологическая безопасность природных комплексов) · 3 курс · гр. 2
+      
+      
+      · Зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-wait"><i class="badge-dot"></i>Ждёт печати</span>
+    
+    <div class="actions">
+      
+        <form method="post" action="/print/22">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      
+      
+      
+      
+      <a class="btn ghost edit-btn" href="statements-22-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+    
+<div class="stmt">
+  <div class="stmt-main">
+    <div class="stmt-title" title="Основы философии">
+      <span class="num">17.12.2026 · 13:00</span>
+      — Основы философии
+    </div>
+    <div class="stmt-meta">
+      ОИБАС (10.02.05 Обеспечение информационной безопасности автоматизированных систем) · 3 курс · гр. 2
+      
+      
+      · Дифф. зачет · письменно
+    </div>
+  </div>
+  <div class="stmt-side">
+    
+    <span class="badge badge-ok"><i class="badge-dot"></i>Закрыта</span>
+    
+    <div class="actions">
+      
+      
+      
+      
+        <form method="post" action="/undo/19" onsubmit="return confirm('Отменить последнее действие?');">
+          <button class="btn danger" type="submit" title="Отменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7.7L3 8"/></svg> Отменить</button>
+        </form>
+      
+      <a class="btn ghost edit-btn" href="statements-19-edit.html" title="Изменить" aria-label="Изменить"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>
+    </div>
+  </div>
+</div>
+  
+</div>
+
+  </div>
+  <nav class="bottom-nav" aria-label="Основное меню">
+    <a href="index.html" class=""><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Сегодня</a>
+    <a href="calendar.html" class=""><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>Календарь</a>
+    <a href="statements.html" class="active"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>Ведомости</a>
+    <a href="upload.html" class=""><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>Загрузка</a>
+    <a href="settings.html" class=""><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Ещё</a>
+  </nav>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById("theme-toggle");
+      function paint() {
+        var dark = root.getAttribute("data-theme") === "dark";
+        var sun = btn.querySelector(".i-sun");
+        var moon = btn.querySelector(".i-moon");
+        if (sun) sun.hidden = !dark;
+        if (moon) moon.hidden = dark;
+      }
+      paint();
+      btn.addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("vedomosti-theme", next); } catch (e) {}
+        paint();
+      });
+      document.querySelectorAll("details.keep").forEach(function (d) {
+        var k = "vedomosti-open-" + d.id;
+        var saved = localStorage.getItem(k);
+        if (saved === "1") d.open = true;
+        if (saved === "0") d.open = false;
+        d.addEventListener("toggle", function () {
+          localStorage.setItem(k, d.open ? "1" : "0");
+        });
+      });
+      var y = sessionStorage.getItem("vedomosti-scroll");
+      if (y) {
+        sessionStorage.removeItem("vedomosti-scroll");
+        window.scrollTo(0, parseInt(y, 10));
+      }
+      window.addEventListener("beforeunload", function () {
+        sessionStorage.setItem("vedomosti-scroll", String(window.scrollY));
+      });
+    })();
+  </script>
+
+<script>
+  (function () {
+    var toast = document.getElementById("demo-toast"), timer;
+    function show() {
+      toast.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(function () { toast.hidden = true; }, 2600);
+    }
+    window.confirm = function () { return true; };
+    document.addEventListener("submit", function (e) { e.preventDefault(); show(); }, true);
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-demo-off]");
+      if (a) { e.preventDefault(); show(); }
+    });
+  })();
+</script>
+</body>
+</html>

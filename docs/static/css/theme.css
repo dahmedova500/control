@@ -1,0 +1,109 @@
+:root {
+  --bg: #F7F7F8;
+  --surface: #FFFFFF;
+  --surface-2: #F0F0F2;
+  --ink: #0F0F10;
+  --ink-2: #5F6368;
+  --ink-3: #9AA0A6;
+  --line: #E4E4E7;
+  --dark: #17171A;
+  --dark-ink: #FFFFFF;
+  --ok-ink: #1E6B42;
+  --ok-bg: #E7F3EC;
+  --warn-ink: #9A5B00;
+  --warn-bg: #FDF1DF;
+  --danger-ink: #B42318;
+  --danger-bg: #FDE9E7;
+  --wait-ink: #44474D;
+  --wait-bg: #ECECEF;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --radius-card: 20px;
+  --radius-block: 28px;
+  --radius-pill: 999px;
+  --radius-input: 14px;
+  --font: "Inter", system-ui, "Segoe UI", Arial, sans-serif;
+  --header-h: 72px;
+  --nav-bottom: 0px;
+}
+
+[data-theme="dark"] {
+  --bg: #0E0E10;
+  --surface: #17171A;
+  --surface-2: #212126;
+  --ink: #F4F4F5;
+  --ink-2: #A1A1AA;
+  --ink-3: #71717A;
+  --line: #2B2B31;
+  --dark: #212126;
+  --dark-ink: #F4F4F5;
+  --ok-ink: #7DCEA0;
+  --ok-bg: #163024;
+  --warn-ink: #F0C674;
+  --warn-bg: #3A2A12;
+  --danger-ink: #F2A39A;
+  --danger-bg: #3A1614;
+  --wait-ink: #D4D4D8;
+  --wait-bg: #2B2B31;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 400;
+}
+
+h1, .h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 24px 0 8px;
+}
+
+h2, .h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin: 0 0 12px;
+}
+
+h3, .h3 {
+  font-size: 1.05rem;
+  font-weight: 500;
+  margin: 0;
+}
+
+.num, time, .stat-num, .days-num, td.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.kicker {
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.kicker::before {
+  content: "• ";
+}
+
+.lead {
+  color: var(--ink-2);
+  font-size: 1rem;
+  margin: 0 0 24px;
+}
+
+.muted { color: var(--ink-2); }
+.hint { color: var(--ink-3); font-size: 13px; }
+
+[data-theme="dark"] .card-dark {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line);
+}
