@@ -845,3 +845,9 @@ table.data .stmt-meta { margin-top: 2px; }
 .day-line .stmt-main { flex: 1 0 100%; }
 .day-line .stmt-side { width: 100%; justify-content: flex-start; }
 .day-line .btn { min-height: 36px; padding: 0 14px; font-size: 14px; }
+
+/* Print blocks on the Today screen */
+.stmt.done .stmt-title { text-decoration: none; }
+.print-block .seg { margin-top: 4px; }
+.print-block .panel-label { margin-top: 16px; }
+.print-block .card-head { align-items: center; }

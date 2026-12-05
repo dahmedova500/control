@@ -36,7 +36,7 @@
       </nav>
       <div class="top-tools">
         <span class="today-chip">{{ today.strftime('%d.%m.%Y') }}</span>
-        <a class="bell" href="/" title="Срочные дела">
+        <a class="bell" href="/" title="Напечатать ведомостей: {{ bell.vedomosti }} · листов: {{ bell.sheets }} · закрыть: {{ bell.close }} · просрочено: {{ bell.overdue }}">
           {{ ico('bell', 16) }}
           <span class="bell-n">{{ urgent }}</span>
         </a>

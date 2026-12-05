@@ -21,9 +21,11 @@ def init_db() -> None:
     Base.metadata.create_all(engine)
     with engine.connect() as conn:
         cols = [row[1] for row in conn.execute(text("PRAGMA table_info(statements)"))]
+        if "sheets_printed" not in cols:
+            conn.execute(text("ALTER TABLE statements ADD COLUMN sheets_printed BOOLEAN NOT NULL DEFAULT 0"))
         if "sheets_printed_at" not in cols:
             conn.execute(text("ALTER TABLE statements ADD COLUMN sheets_printed_at DATE"))
-            conn.commit()
+        conn.commit()
 
 
 def get_session() -> Session:

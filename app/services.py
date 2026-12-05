@@ -487,6 +487,18 @@ def export_xlsx(rows: list[tuple[Statement, dict]]) -> BytesIO:
     return buf
 
 
+def plural(n: int, one: str, few: str, many: str) -> str:
+    """«1 ведомость», «3 ведомости», «12 ведомостей»."""
+    n10, n100 = abs(n) % 10, abs(n) % 100
+    if n10 == 1 and n100 != 11:
+        word = one
+    elif 2 <= n10 <= 4 and not 12 <= n100 <= 14:
+        word = few
+    else:
+        word = many
+    return f"{n} {word}"
+
+
 def weekday_ru(d: date) -> str:
     names = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"]
     return names[d.weekday()]

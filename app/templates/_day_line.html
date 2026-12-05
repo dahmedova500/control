@@ -8,7 +8,16 @@
     </div>
   </div>
   <div class="stmt-side">
+    {% if act == 'sheets' %}
+      {% if s.sheets_printed %}
+        <span class="badge badge-ok"><i class="badge-dot"></i>листы напечатаны</span>
+      {% else %}
+        <span class="badge badge-warn"><i class="badge-dot"></i>листы нужны</span>
+        <form method="post" action="/sheets/{{ s.id }}"><button class="btn" type="submit">Листы напечатаны</button></form>
+      {% endif %}
+    {% else %}
     {{ badge(s, info) }}
+    {% endif %}
     {% if act == 'print' and s.status == 'waiting_print' %}
       <form method="post" action="/print/{{ s.id }}"><button class="btn" type="submit">Напечатано</button></form>
     {% elif act == 'close' and s.status in ['printed','blocked'] %}

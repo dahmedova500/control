@@ -30,7 +30,7 @@
           <button class="btn" type="submit">Напечатано</button>
         </form>
       {% endif %}
-      {% if info.need_sheets and s.status != 'waiting_print' and not s.sheets_printed %}
+      {% if info.need_sheets and not s.sheets_printed and (s.status != 'waiting_print' or info.overdue_sheets) %}
         <form method="post" action="/sheets/{{ s.id }}">
           <button class="btn sec" type="submit">Листы напечатаны</button>
         </form>

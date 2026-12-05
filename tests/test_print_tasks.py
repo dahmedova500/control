@@ -13,6 +13,7 @@ from app.services import (
     ensure_defaults,
     mark_printed,
     mark_sheets,
+    plural,
     set_setting,
 )
 
@@ -161,3 +162,44 @@ def test_delete_statement():
     assert delete_statement(db, s.id) is True
     assert db.get(Statement, s.id) is None
     assert delete_statement(db, s.id) is False
+
+
+def test_counters_and_printed_rows_go_down():
+    db = _db()
+    today = date(2026, 12, 9)
+    set_setting(db, "simulated_today", today.isoformat())
+    first = _add(db, date(2026, 12, 10), "письменно", subject="А", group="1")
+    second = _add(db, date(2026, 12, 10), "письменно", subject="Б", group="2")
+    oral = _add(db, date(2026, 12, 10), "устно", subject="В", group="3")
+    mark_printed(db, first.id, today)
+    mark_sheets(db, second.id)
+    data = dashboard(db)
+    assert len(data["vedomosti_today"]) == 3
+    assert data["vedomosti_left"] == 2
+    assert len(data["sheets_today"]) == 2
+    assert data["sheets_left"] == 1
+    assert data["vedomosti_today"][-1][0].id == first.id
+    assert data["sheets_today"][-1][0].id == second.id
+    assert oral.id not in {x[0].id for x in data["sheets_today"]}
+
+
+def test_overdue_sheets_before_exam():
+    db = _db()
+    today = date(2026, 12, 9)
+    set_setting(db, "simulated_today", today.isoformat())
+    s = _add(db, date(2026, 12, 11), "письменно")
+    s.planned_print_date = date(2026, 12, 8)
+    db.commit()
+    mark_printed(db, s.id, date(2026, 12, 8))
+    info = extra(s, db, today)
+    assert info["overdue_sheets"] is True
+    assert info["overdue_print"] is False
+    assert s.id in {x[0].id for x in dashboard(db)["overdue"]}
+    mark_sheets(db, s.id)
+    assert s.id not in {x[0].id for x in dashboard(db)["overdue"]}
+
+
+def test_plural():
+    assert plural(1, "ведомость", "ведомости", "ведомостей") == "1 ведомость"
+    assert plural(3, "ведомость", "ведомости", "ведомостей") == "3 ведомости"
+    assert plural(12, "ведомость", "ведомости", "ведомостей") == "12 ведомостей"
