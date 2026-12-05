@@ -1,45 +1,82 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ico %}
 {% set nav = 'upload' %}
 {% block title %}Загрузка расписания{% endblock %}
 {% block body %}
+<p class="kicker">Импорт</p>
 <h1>Загрузка расписания</h1>
-<p class="lead">Загрузите Excel (.xlsx) или CSV. Нужные колонки: Дата, Направление, Предмет, Курс, Вид, Форма проведения, Группы и время.</p>
-<p class="small">Если колонки «Форма проведения» нет, все строки будут записаны как «письменно», и появится предупреждение.</p>
+<p class="lead">Excel (.xlsx) или CSV. Колонки: Дата, Направление, Предмет, Курс, Вид, Форма проведения, Группы и время.</p>
+<p class="hint">Если колонки «Форма проведения» нет, строки запишутся как «письменно».</p>
 
 {% if not preview %}
-<form class="block" method="post" action="/upload/preview" enctype="multipart/form-data">
-  <p><input type="file" name="file" accept=".xlsx,.xlsm,.csv" required /></p>
-  <button class="btn" type="submit">Показать, что будет загружено</button>
+<form method="post" action="/upload/preview" enctype="multipart/form-data">
+  <label class="drop" id="drop">
+    {{ ico('upload', 32) }}
+    <strong>Перетащите файл сюда</strong>
+    <span class="muted">или нажмите, чтобы выбрать</span>
+    <input type="file" name="file" accept=".xlsx,.xlsm,.csv" required />
+  </label>
+  <p style="margin-top:16px"><button class="btn" type="submit">Показать, что будет загружено <span class="arrow">{{ ico('arrow', 12) }}</span></button></p>
 </form>
 {% endif %}
 
-{% for n in notices %}<p class="block soon">{{ n }}</p>{% endfor %}
+{% for n in notices %}<span class="notice">{{ n }}</span>{% endfor %}
 
 {% if preview %}
-  <div class="block">
-    <h2>Превью: {{ preview.filename }}</h2>
-    <p>Будет создано ведомостей: <strong>{{ preview.total }}</strong></p>
-    <p>Ошибок: {{ preview.bad|length }}. Подозрительных строк: {{ preview.warn|length }}.</p>
+  <div class="card">
+    <p class="kicker">Превью</p>
+    <h2>{{ preview.filename }}</h2>
+    <div class="metrics">
+      <div class="stat">
+        <div class="stat-num">{{ preview.total }}</div>
+        <div class="stat-label">Ведомостей</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">{{ preview.bad|length }}</div>
+        <div class="stat-label">Ошибок</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">{{ preview.warn|length }}</div>
+        <div class="stat-label">Подозрительных строк</div>
+      </div>
+    </div>
     {% if preview.ok[:8] %}
-      <table>
-        <tr><th>Дата</th><th>Предмет</th><th>Группа</th><th>Время</th><th>Форма</th></tr>
+      <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Дата</th><th>Предмет</th><th>Группа</th><th>Время</th><th>Форма</th></tr></thead>
+        <tbody>
         {% for r in preview.ok[:12] %}
         <tr>
-          <td>{{ r.exam_date }}</td><td>{{ r.subject }}</td><td>{{ r.group_name }}</td><td>{{ r.exam_time }}</td><td>{{ r.form }}</td>
+          <td class="num">{{ r.exam_date }}</td><td>{{ r.subject }}</td><td>{{ r.group_name }}</td><td class="num">{{ r.exam_time }}</td><td>{{ r.form }}</td>
         </tr>
         {% endfor %}
+        </tbody>
       </table>
+      </div>
     {% endif %}
     {% if preview.bad %}
       <h3>Ошибки</h3>
       <ul>{% for r in preview.bad %}<li>{{ r.source_line }}: {{ r.errors|join('; ') }}</li>{% endfor %}</ul>
     {% endif %}
-    <form method="post" action="/upload/confirm" style="display:inline">
-      <button class="btn good" type="submit">Подтвердить импорт</button>
-    </form>
-    <form method="post" action="/upload/cancel" style="display:inline">
-      <button class="btn sec" type="submit">Отмена</button>
-    </form>
+    <div class="page-actions" style="margin-top:24px">
+      <form method="post" action="/upload/confirm">
+        <button class="btn" type="submit">Подтвердить импорт <span class="arrow">{{ ico('arrow', 12) }}</span></button>
+      </form>
+      <form method="post" action="/upload/cancel">
+        <button class="btn ghost" type="submit">Отмена</button>
+      </form>
+    </div>
   </div>
 {% endif %}
+<script>
+  const drop = document.getElementById("drop");
+  if (drop) {
+    const input = drop.querySelector("input");
+    ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", e => {
+      if (e.dataTransfer.files.length) input.files = e.dataTransfer.files;
+    });
+  }
+</script>
 {% endblock %}

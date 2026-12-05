@@ -1,43 +1,49 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ico %}
 {% set nav = 'calendar' %}
 {% block title %}Календарь — Контроль ведомостей{% endblock %}
 {% block body %}
-<h1>Календарь</h1>
-<p class="lead">
-  <a class="btn sec" href="/calendar?year={{ prev_y }}&month={{ prev_m }}">←</a>
-  {{ month_name }} {{ year }}
-  <a class="btn sec" href="/calendar?year={{ next_y }}&month={{ next_m }}">→</a>
-</p>
-<div class="cal">
-  {% for d in ['пн','вт','ср','чт','пт','сб','вс'] %}
-    <div class="dow">{{ d }}</div>
-  {% endfor %}
-  {% for cell in cells %}
-    {% if cell %}
-      <a class="cell {{ 'off' if cell.off else '' }} {{ 'today' if cell.is_today else '' }}" href="/calendar/{{ cell.date.isoformat() }}">
-        <strong>{{ cell.date.day }}</strong>
-        <div class="small">экз. {{ cell.exams }}</div>
-        <div class="marks">
-          {% if cell.print %}🖨{% endif %}
-          {% if cell.block %}⏰{% endif %}
-          {% if cell.written %}✍{% endif %}
-        </div>
-      </a>
-    {% else %}
-      <div></div>
-    {% endif %}
-  {% endfor %}
-</div>
-
-{% if selected %}
-  <div class="block">
-    <h2>{{ selected.date.strftime('%d.%m.%Y') }}</h2>
-    <h3>Экзамены</h3>
-    {% for s, info in selected.exams %}{% include "_row.html" %}{% else %}<p>Нет.</p>{% endfor %}
-    <h3>Нужно печатать</h3>
-    {% for s, info in selected.prints %}{% include "_row.html" %}{% else %}<p>Нет.</p>{% endfor %}
-    <h3>Блокируются</h3>
-    {% for s, info in selected.blocks %}{% include "_row.html" %}{% else %}<p>Нет.</p>{% endfor %}
+<div class="cal-layout {{ 'has-panel' if selected else '' }}">
+  <div>
+    <div class="cal-nav">
+      <a class="icon-btn" href="/calendar?year={{ prev_y }}&month={{ prev_m }}" aria-label="Предыдущий месяц">{{ ico('chevron-left') }}</a>
+      <h1>{{ month_name }} {{ year }}</h1>
+      <a class="icon-btn" href="/calendar?year={{ next_y }}&month={{ next_m }}" aria-label="Следующий месяц">{{ ico('chevron-right') }}</a>
+    </div>
+    <div class="cal">
+      {% for d in ['пн','вт','ср','чт','пт','сб','вс'] %}
+        <div class="dow">{{ d }}</div>
+      {% endfor %}
+      {% for cell in cells %}
+        {% if cell %}
+          <a class="cell {{ 'off' if cell.off else '' }} {{ 'today' if cell.is_today else '' }} {{ 'selected' if selected and selected.date == cell.date else '' }}" href="/calendar/{{ cell.date.isoformat() }}">
+            <span class="dayn">{{ cell.date.day }}</span>
+            <span class="dots">
+              {% if cell.print %}<i class="print" title="Печать"></i>{% endif %}
+              {% if cell.block %}<i class="block" title="Блокировка"></i>{% endif %}
+              {% if cell.written %}<i class="written" title="Письменные"></i>{% endif %}
+            </span>
+          </a>
+        {% else %}
+          <div class="cell off"></div>
+        {% endif %}
+      {% endfor %}
+    </div>
   </div>
-{% endif %}
+
+  {% if selected %}
+  <aside class="side-panel">
+    <div class="card-head">
+      <h2>{{ selected.date.strftime('%d.%m.%Y') }}</h2>
+      <a class="icon-btn" href="/calendar?year={{ year }}&month={{ month }}" aria-label="Закрыть">{{ ico('close', 18) }}</a>
+    </div>
+    <p class="subhead">Экзамены</p>
+    {% for s, info in selected.exams %}{% include "_row.html" %}{% else %}<p class="muted">Нет.</p>{% endfor %}
+    <p class="subhead">Нужно печатать</p>
+    {% for s, info in selected.prints %}{% include "_row.html" %}{% else %}<p class="muted">Нет.</p>{% endfor %}
+    <p class="subhead">Блокируются</p>
+    {% for s, info in selected.blocks %}{% include "_row.html" %}{% else %}<p class="muted">Нет.</p>{% endfor %}
+  </aside>
+  {% endif %}
+</div>
 {% endblock %}

@@ -256,7 +256,7 @@ def dashboard(db: Session) -> dict:
     t = today(db)
     rem = reminder_days(db)
     items = list(db.scalars(select(Statement).order_by(Statement.exam_date, Statement.exam_time)).all())
-    print_today, close_soon, waiting, overdue, tomorrow = [], [], [], [], []
+    print_today, close_soon, waiting, overdue, tomorrow, closed_today = [], [], [], [], [], []
     for s in items:
         info = extra(s, db, t)
         rec = (s, info)
@@ -270,6 +270,8 @@ def dashboard(db: Session) -> dict:
             overdue.append(rec)
         if s.exam_date == t + timedelta(days=1):
             tomorrow.append(rec)
+        if s.status in {"closed", "closed_late"} and s.closed_at == t:
+            closed_today.append(rec)
     close_soon.sort(key=lambda x: x[1]["days_left"] or 99)
     print_sheets = [x for x in print_today if x[1]["need_sheets"]]
     print_only = [x for x in print_today if not x[1]["need_sheets"]]
@@ -281,6 +283,7 @@ def dashboard(db: Session) -> dict:
         "print_only": print_only,
         "close_soon": close_soon,
         "waiting": waiting,
+        "closed_today": closed_today,
         "overdue": overdue,
         "tomorrow": tomorrow,
         "urgent": urgent,
@@ -362,6 +365,7 @@ def export_xlsx(rows: list[tuple[Statement, dict]]) -> BytesIO:
             "Статус",
             "Осталось дней",
             "Дата блокировки",
+            "Преподаватель",
             "Листы",
         ]
     )
@@ -381,6 +385,7 @@ def export_xlsx(rows: list[tuple[Statement, dict]]) -> BytesIO:
                 info["status_label"],
                 info["days_left"] if info["days_left"] is not None else "",
                 info["block_on"].isoformat() if info["block_on"] else "",
+                s.teacher or "",
                 "да" if info["need_sheets"] else "нет",
             ]
         )

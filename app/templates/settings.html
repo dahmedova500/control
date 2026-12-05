@@ -1,39 +1,47 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ico %}
 {% set nav = 'settings' %}
 {% block title %}Настройки{% endblock %}
 {% block body %}
+<p class="kicker">Система</p>
 <h1>Настройки</h1>
-{% if saved %}<p class="block ok">Сохранено</p>{% endif %}
+{% if saved %}<p class="notice" style="background:var(--ok-bg);color:var(--ok-ink)">Сохранено</p>{% endif %}
 
-<form class="block" method="post" action="/settings/save">
-  <p><label>Срок до блокировки (дней)</label><input type="number" min="1" name="block_days" value="{{ block_days }}" /></p>
-  <p><label>Напоминать, когда осталось дней</label><input type="number" min="1" name="reminder_days" value="{{ reminder_days }}" /></p>
-  <p><label>Часовой пояс</label><input name="timezone" value="{{ timezone }}" /></p>
-  <p><label>Симулировать сегодняшнюю дату (для проверки). Пусто — настоящая дата.</label><input type="date" name="simulated_today" value="{{ simulated }}" /></p>
-  <button class="btn good" type="submit">Сохранить</button>
+<form class="card form-card" method="post" action="/settings/save">
+  <div class="field"><label>Срок до блокировки (дней)</label><input type="number" min="1" name="block_days" value="{{ block_days }}" /></div>
+  <div class="field"><label>Напоминать, когда осталось дней</label><input type="number" min="1" name="reminder_days" value="{{ reminder_days }}" /></div>
+  <div class="field"><label>Часовой пояс</label><input name="timezone" value="{{ timezone }}" /></div>
+  <div class="field"><label>Симулировать сегодняшнюю дату. Пусто — настоящая дата.</label><input type="date" name="simulated_today" value="{{ simulated }}" /></div>
+  <button class="btn" type="submit">Сохранить <span class="arrow">{{ ico('arrow', 12) }}</span></button>
 </form>
 
-<div class="block">
+<div class="card">
+  <p class="kicker">Календарь</p>
   <h2>Праздники и нерабочие дни</h2>
-  <form method="post" action="/settings/holiday" class="filters">
+  <form method="post" action="/settings/holiday" class="filters" style="margin-top:24px">
     <div><label>Дата</label><input type="date" name="day" required /></div>
     <div><label>Название</label><input name="title" value="Нерабочий день" /></div>
     <div><label>&nbsp;</label><button class="btn" type="submit">Добавить</button></div>
   </form>
-  <table>
+  <div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Дата</th><th>Название</th><th></th></tr></thead>
+    <tbody>
     {% for h in holidays %}
     <tr>
-      <td>{{ h.day.strftime('%d.%m.%Y') }}</td>
+      <td class="num">{{ h.day.strftime('%d.%m.%Y') }}</td>
       <td>{{ h.title }}</td>
       <td>
-        <form method="post" action="/settings/holiday/{{ h.id }}/delete">
-          <button class="btn sec" type="submit">Удалить</button>
+        <form method="post" action="/settings/holiday/{{ h.id }}/delete" onsubmit="return confirm('Удалить этот день?');">
+          <button class="btn danger" type="submit">Удалить</button>
         </form>
       </td>
     </tr>
     {% endfor %}
+    </tbody>
   </table>
+  </div>
 </div>
 
-<p><a class="btn sec" href="/backup">Скачать резервную копию</a></p>
+<p><a class="btn ghost" href="/backup">{{ ico('download', 16) }} Скачать резервную копию</a></p>
 {% endblock %}

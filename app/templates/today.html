@@ -1,93 +1,155 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ico %}
 {% set nav = 'today' %}
 {% block title %}Сегодня — Контроль ведомостей{% endblock %}
 {% block body %}
-<h1>Сегодня: {{ today_label }}</h1>
-<p class="lead">Что нужно сделать прямо сейчас.</p>
+<p class="kicker">Сегодня</p>
+<h1>Сегодня, {{ today_label }}</h1>
+<p class="lead">Завтра экзаменов: {{ tomorrow|length }}. Нужно напечатать: {{ print_today|length }}.</p>
 
 {% if done %}
-  <div class="block ok">На сегодня всё сделано ✅</div>
+  <div class="card empty">
+    <div class="empty-ico">{{ ico('check', 32) }}</div>
+    <h2>На сегодня всё сделано</h2>
+    <p class="muted">Срочных дел нет. Можно закрыть ожидающие ведомости, когда будут оценки.</p>
+  </div>
+{% else %}
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-num">{{ print_today|length }}</div>
+      <div class="stat-label">Напечатать</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">{{ close_soon|length }}</div>
+      <div class="stat-label">Закрыть скоро</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">{{ overdue|length }}</div>
+      <div class="stat-label">Просрочено</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">{{ tomorrow|length }}</div>
+      <div class="stat-label">Завтра экзаменов</div>
+    </div>
+  </div>
 {% endif %}
 
-<section class="block print">
-  <h2>🖨 Сегодня нужно напечатать <span class="count">{{ print_today|length }}</span></h2>
-  {% if print_today %}
+{% if not done %}
+<section class="card" id="print-today">
+  <div class="card-head">
+    <div>
+      <p class="kicker">Печать</p>
+      <h2>{{ ico('printer', 22) }} Нужно напечатать сегодня</h2>
+    </div>
+    {% if print_today %}
     <form method="post" action="/print-all" onsubmit="return confirm('Отметить все сегодняшние ведомости как напечатанные?');">
       <input type="hidden" name="confirm" value="yes" />
-      <button class="btn" type="submit">Напечатано для всех</button>
+      <button class="btn" type="submit">Напечатано для всех <span class="arrow">{{ ico('arrow', 12) }}</span></button>
     </form>
+    {% endif %}
+  </div>
+  {% if print_today %}
     {% if print_sheets %}
-      <h3>Ведомость + экзаменационные листы</h3>
+      <p class="subhead">Ведомость + экзаменационные листы</p>
       {% for s, info in print_sheets %}
         {% include "_row.html" %}
       {% endfor %}
     {% endif %}
     {% if print_only %}
-      <h3>Только ведомость</h3>
+      <p class="subhead">Только ведомость</p>
       {% for s, info in print_only %}
         {% include "_row.html" %}
       {% endfor %}
     {% endif %}
   {% else %}
-    <p>На сегодня печати нет.</p>
+    <p class="muted">На сегодня печати нет.</p>
   {% endif %}
 </section>
 
-<section class="block soon">
-  <h2>⏰ Нужно закрыть — скоро блокировка <span class="count">{{ close_soon|length }}</span></h2>
+<section class="card-dark" id="close-soon">
+  <div class="card-head">
+    <div>
+      <p class="kicker">Срочно</p>
+      <h2>{{ ico('clock', 22) }} Скоро блокировка</h2>
+    </div>
+  </div>
   {% if close_soon %}
     {% for s, info in close_soon %}
       {% include "_row.html" %}
     {% endfor %}
   {% else %}
-    <p>Срочных закрытий нет.</p>
+    <p class="muted">Срочных закрытий нет.</p>
   {% endif %}
 </section>
 
-<details class="block wait">
-  <summary><strong>🟡 Ожидают оценок ({{ waiting|length }})</strong></summary>
-  {% for s, info in waiting %}
-    {% include "_row.html" %}
-  {% else %}
-    <p>Пусто.</p>
-  {% endfor %}
-</details>
-
-<section class="block over">
-  <h2>🔴 Просрочено <span class="count">{{ overdue|length }}</span></h2>
+<section class="card" id="overdue">
+  <div class="card-head">
+    <div>
+      <p class="kicker">Контроль</p>
+      <h2>{{ ico('alert', 22) }} Просрочено <span class="badge badge-danger"><i class="badge-dot"></i>{{ overdue|length }}</span></h2>
+    </div>
+  </div>
   {% if overdue %}
     {% for s, info in overdue %}
       {% include "_row.html" %}
     {% endfor %}
   {% else %}
-    <p>Просроченных нет.</p>
+    <p class="muted">Просроченных нет.</p>
   {% endif %}
 </section>
+{% endif %}
 
-<section class="block">
-  <h2>📅 Завтра <span class="count">{{ tomorrow|length }}</span></h2>
+<details class="card quiet keep" id="waiting">
+  <summary>
+    <h3>{{ ico('clock', 18) }} Ожидают оценок · {{ waiting|length }}</h3>
+  </summary>
+  {% if waiting %}
+    {% for s, info in waiting %}
+      {% include "_row.html" %}
+    {% endfor %}
+  {% else %}
+    <p class="muted">Пусто.</p>
+  {% endif %}
+</details>
+
+{% if closed_today %}
+<details class="card keep" id="closed-today" open>
+  <summary>
+    <h3>{{ ico('check', 18) }} Закрыты сегодня · {{ closed_today|length }}</h3>
+  </summary>
+  {% for s, info in closed_today %}
+    {% include "_row.html" %}
+  {% endfor %}
+</details>
+{% endif %}
+
+<details class="card quiet keep" id="tomorrow">
+  <summary>
+    <h3>{{ ico('calendar', 18) }} Завтра · {{ tomorrow|length }}</h3>
+  </summary>
   {% if tomorrow %}
     {% for s, info in tomorrow %}
-      <div class="row">
-        <div>
-          <strong>{{ s.subject }}</strong> · гр. {{ s.group_name }} · {{ s.exam_time }}
-          <div class="meta">{{ s.direction }} · {{ s.kind }} · {{ s.form }}</div>
+      <div class="stmt">
+        <div class="stmt-main">
+          <div class="stmt-title">{{ s.exam_time }} — {{ s.subject }}</div>
+          <div class="stmt-meta">{{ s.direction }} · гр. {{ s.group_name }} · {{ s.kind }} · {{ s.form }}</div>
         </div>
       </div>
     {% endfor %}
   {% else %}
-    <p>Завтра экзаменов нет.</p>
+    <p class="muted">Завтра экзаменов нет.</p>
   {% endif %}
-</section>
+</details>
 
 {% if show_modal and not done %}
 <div class="modal" id="sum">
   <div class="box">
-    <h2>Сводка на сегодня</h2>
-    <p>Напечатать <strong>{{ print_today|length }}</strong> ведомостей (из них <strong>{{ print_sheets|length }}</strong> с листами).</p>
+    <p class="kicker">Сводка</p>
+    <h2>На сегодня</h2>
+    <p>Напечатать <strong>{{ print_today|length }}</strong> ведомостей (из них {{ print_sheets|length }} с листами).</p>
     <p>Закрыть <strong>{{ close_soon|length }}</strong> ведомостей.</p>
     <p>Просрочено <strong>{{ overdue|length }}</strong>.</p>
-    <button class="btn good" type="button" onclick="document.getElementById('sum').remove()">Понятно</button>
+    <button class="btn" type="button" onclick="document.getElementById('sum').remove()">Понятно <span class="arrow">{{ ico('arrow', 12) }}</span></button>
   </div>
 </div>
 <script>

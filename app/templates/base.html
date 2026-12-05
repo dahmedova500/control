@@ -1,27 +1,98 @@
+{% from "_macros.html" import ico %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}Контроль ведомостей{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("vedomosti-theme");
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/theme.css" />
   <link rel="stylesheet" href="/static/app.css" />
 </head>
 <body>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="/">Контроль ведомостей</a>
-      <nav>
+      <a class="brand" href="/">
+        <span class="brand-mark">{{ ico('check', 14) }}</span>
+        Контроль ведомостей
+      </a>
+      <nav class="main-nav">
         <a href="/" class="{{ 'active' if nav=='today' else '' }}">Сегодня</a>
         <a href="/calendar" class="{{ 'active' if nav=='calendar' else '' }}">Календарь</a>
         <a href="/statements" class="{{ 'active' if nav=='all' else '' }}">Все ведомости</a>
-        <a href="/upload" class="{{ 'active' if nav=='upload' else '' }}">Загрузка расписания</a>
+        <a href="/upload" class="{{ 'active' if nav=='upload' else '' }}">Загрузка</a>
         <a href="/settings" class="{{ 'active' if nav=='settings' else '' }}">Настройки</a>
       </nav>
-      <a class="bell {{ 'ok' if urgent==0 else '' }}" href="/" title="Срочные дела">🔔 {{ urgent }}</a>
+      <div class="top-tools">
+        <span class="today-chip">{{ today.strftime('%d.%m.%Y') }}</span>
+        <a class="bell" href="/" title="Срочные дела">
+          {{ ico('bell', 16) }}
+          <span class="bell-n">{{ urgent }}</span>
+        </a>
+        <button class="theme-btn" type="button" id="theme-toggle" title="Светлая или тёмная тема" aria-label="Переключить тему">
+          <span class="i-sun">{{ ico('sun', 18) }}</span>
+          <span class="i-moon" hidden>{{ ico('moon', 18) }}</span>
+        </button>
+      </div>
     </div>
   </header>
   <div class="wrap">
     {% block body %}{% endblock %}
   </div>
+  <nav class="bottom-nav" aria-label="Основное меню">
+    <a href="/" class="{{ 'active' if nav=='today' else '' }}">{{ ico('home', 18) }}Сегодня</a>
+    <a href="/calendar" class="{{ 'active' if nav=='calendar' else '' }}">{{ ico('calendar', 18) }}Календарь</a>
+    <a href="/statements" class="{{ 'active' if nav=='all' else '' }}">{{ ico('list', 18) }}Ведомости</a>
+    <a href="/upload" class="{{ 'active' if nav=='upload' else '' }}">{{ ico('upload', 18) }}Загрузка</a>
+    <a href="/settings" class="{{ 'active' if nav=='settings' else '' }}">{{ ico('settings', 18) }}Ещё</a>
+  </nav>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById("theme-toggle");
+      function paint() {
+        var dark = root.getAttribute("data-theme") === "dark";
+        var sun = btn.querySelector(".i-sun");
+        var moon = btn.querySelector(".i-moon");
+        if (sun) sun.hidden = !dark;
+        if (moon) moon.hidden = dark;
+      }
+      paint();
+      btn.addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("vedomosti-theme", next); } catch (e) {}
+        paint();
+      });
+      document.querySelectorAll("details.keep").forEach(function (d) {
+        var k = "vedomosti-open-" + d.id;
+        var saved = localStorage.getItem(k);
+        if (saved === "1") d.open = true;
+        if (saved === "0") d.open = false;
+        d.addEventListener("toggle", function () {
+          localStorage.setItem(k, d.open ? "1" : "0");
+        });
+      });
+      var y = sessionStorage.getItem("vedomosti-scroll");
+      if (y) {
+        sessionStorage.removeItem("vedomosti-scroll");
+        window.scrollTo(0, parseInt(y, 10));
+      }
+      window.addEventListener("beforeunload", function () {
+        sessionStorage.setItem("vedomosti-scroll", String(window.scrollY));
+      });
+    })();
+  </script>
 </body>
 </html>

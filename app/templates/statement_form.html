@@ -1,16 +1,18 @@
 {% extends "base.html" %}
+{% from "_macros.html" import ico %}
 {% set nav = 'all' %}
 {% block title %}Ведомость{% endblock %}
 {% block body %}
+<p class="kicker">Ведомость</p>
 <h1>{{ 'Изменить ведомость' if item else 'Новая ведомость' }}</h1>
-<form method="post" action="/statements/save" class="block">
+<form method="post" action="/statements/save" class="card form-card">
   <input type="hidden" name="sid" value="{{ item.id if item else '' }}" />
-  <div class="filters">
-    <div><label>Дата экзамена</label><input type="date" name="exam_date" required value="{{ item.exam_date.isoformat() if item else '' }}" /></div>
-    <div><label>Время</label><input name="exam_time" placeholder="08:30" value="{{ item.exam_time if item else '' }}" /></div>
-    <div><label>Курс</label><input name="course" value="{{ item.course if item else '' }}" /></div>
-    <div><label>Группа</label><input name="group_name" required value="{{ item.group_name if item else '' }}" /></div>
-    <div>
+  <div class="form-grid">
+    <div class="field"><label>Дата экзамена</label><input type="date" name="exam_date" required value="{{ item.exam_date.isoformat() if item else '' }}" /></div>
+    <div class="field"><label>Время</label><input name="exam_time" placeholder="08:30" value="{{ item.exam_time if item else '' }}" /></div>
+    <div class="field"><label>Курс</label><input name="course" value="{{ item.course if item else '' }}" /></div>
+    <div class="field"><label>Группа</label><input name="group_name" required value="{{ item.group_name if item else '' }}" /></div>
+    <div class="field">
       <label>Вид</label>
       <select name="kind">
         {% for k in ['Зачет','Дифф. зачет','Экзамен'] %}
@@ -18,7 +20,7 @@
         {% endfor %}
       </select>
     </div>
-    <div>
+    <div class="field">
       <label>Форма проведения</label>
       <select name="form">
         {% for k,v in form_labels.items() %}
@@ -27,12 +29,14 @@
       </select>
     </div>
   </div>
-  <p><label>Направление</label><input name="direction" required value="{{ item.direction if item else '' }}" /></p>
-  <p><label>Предмет</label><input name="subject" required value="{{ item.subject if item else '' }}" /></p>
-  <p><label>Аудитория</label><input name="room" value="{{ item.room if item else '' }}" /></p>
-  <p><label>Преподаватель</label><input name="teacher" value="{{ item.teacher if item else '' }}" /></p>
-  <p><label>Примечание</label><textarea name="note" rows="3">{{ item.note if item else '' }}</textarea></p>
-  <button class="btn good" type="submit">Сохранить</button>
-  <a class="btn sec" href="/statements">Отмена</a>
+  <div class="field"><label>Направление</label><input name="direction" required value="{{ item.direction if item else '' }}" /></div>
+  <div class="field"><label>Предмет</label><input name="subject" required value="{{ item.subject if item else '' }}" /></div>
+  <div class="field"><label>Аудитория</label><input name="room" value="{{ item.room if item else '' }}" /></div>
+  <div class="field"><label>Преподаватель</label><input name="teacher" value="{{ item.teacher if item else '' }}" /></div>
+  <div class="field"><label>Примечание</label><textarea name="note" rows="3">{{ item.note if item else '' }}</textarea></div>
+  <div class="page-actions">
+    <button class="btn" type="submit">Сохранить <span class="arrow">{{ ico('arrow', 12) }}</span></button>
+    <a class="btn ghost" href="/statements">Отмена</a>
+  </div>
 </form>
 {% endblock %}
