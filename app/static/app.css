@@ -851,3 +851,19 @@ table.data .stmt-meta { margin-top: 2px; }
 .print-block .seg { margin-top: 4px; }
 .print-block .panel-label { margin-top: 16px; }
 .print-block .card-head { align-items: center; }
+
+/* Legibility: cards stand out from the page, small text is larger and darker */
+.card, .stat, .filters, table.data, .cal, .side-panel, .drop { box-shadow: var(--shadow); }
+.card-dark { box-shadow: var(--shadow); }
+.stmt-meta, .stat-label, .days-cap, .result-count, .field label, .filters label { font-size: 14px; }
+.stmt-title { font-weight: 600; }
+.stmt.done { opacity: 1; }
+.stmt.done .stmt-title, .stmt.done .stmt-meta { color: var(--ink-3); }
+.stmt.done .stmt-title { font-weight: 500; }
+.badge { font-size: 13.5px; font-weight: 600; }
+.card-dark .stmt-meta, .card-dark .days-cap { color: rgba(255,255,255,.74); }
+input, select, textarea { border-color: var(--line); background: var(--surface); }
+.btn.sec { background: var(--surface-2); border: 1px solid var(--line); }
+.seg-btn { border: 1px solid var(--line); background: var(--surface); }
+.seg-btn.active { border-color: var(--ink); }
+.cell.off { background: var(--surface-2); }
