@@ -134,10 +134,10 @@ nav.main-nav a.active {
   white-space: nowrap;
   transition: background 160ms ease;
 }
-.btn:hover { background: #2A2A2E; }
+.btn:hover { background: #3F424A; }
 [data-theme="dark"] .btn { background: var(--ink); color: var(--bg); }
-[data-theme="dark"] .btn:hover { background: #d4d4d8; }
-.card-dark .btn:hover { background: #e4e4e7; color: #0F0F10; }
+[data-theme="dark"] .btn:hover { background: #cfcfd3; }
+.card-dark .btn:hover { background: #e4e4e7; color: var(--dark); }
 .btn .arrow {
   width: 22px;
   height: 22px;
@@ -210,8 +210,8 @@ nav.main-nav a.active {
   border: 1px solid rgba(255,255,255,.18);
 }
 .card-dark .btn {
-  background: #fff;
-  color: #0F0F10;
+  background: #F5F5F3;
+  color: #32353C;
 }
 .card-head {
   display: flex;
@@ -302,7 +302,7 @@ nav.main-nav a.active {
 .stat-danger { background: var(--danger-bg); border-color: transparent; }
 .stat-danger .stat-num, .stat-danger .stat-label { color: var(--danger-ink); }
 
-.card-alert { border-color: var(--danger-ink); }
+.card-alert { border-color: color-mix(in srgb, var(--danger-ink) 35%, var(--line)); }
 .card-alert > h2 { color: var(--danger-ink); }
 .card-alert > h2 .count { background: var(--danger-bg); color: var(--danger-ink); }
 section[id] { scroll-margin-top: 88px; }
