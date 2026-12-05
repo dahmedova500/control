@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% set nav = 'today' %}
+{% block title %}Сегодня — Контроль ведомостей{% endblock %}
+{% block body %}
+<h1>Сегодня: {{ today_label }}</h1>
+<p class="lead">Что нужно сделать прямо сейчас.</p>
+
+{% if done %}
+  <div class="block ok">На сегодня всё сделано ✅</div>
+{% endif %}
+
+<section class="block print">
+  <h2>🖨 Сегодня нужно напечатать <span class="count">{{ print_today|length }}</span></h2>
+  {% if print_today %}
+    <form method="post" action="/print-all" onsubmit="return confirm('Отметить все сегодняшние ведомости как напечатанные?');">
+      <input type="hidden" name="confirm" value="yes" />
+      <button class="btn" type="submit">Напечатано для всех</button>
+    </form>
+    {% if print_sheets %}
+      <h3>Ведомость + экзаменационные листы</h3>
+      {% for s, info in print_sheets %}
+        {% include "_row.html" %}
+      {% endfor %}
+    {% endif %}
+    {% if print_only %}
+      <h3>Только ведомость</h3>
+      {% for s, info in print_only %}
+        {% include "_row.html" %}
+      {% endfor %}
+    {% endif %}
+  {% else %}
+    <p>На сегодня печати нет.</p>
+  {% endif %}
+</section>
+
+<section class="block soon">
+  <h2>⏰ Нужно закрыть — скоро блокировка <span class="count">{{ close_soon|length }}</span></h2>
+  {% if close_soon %}
+    {% for s, info in close_soon %}
+      {% include "_row.html" %}
+    {% endfor %}
+  {% else %}
+    <p>Срочных закрытий нет.</p>
+  {% endif %}
+</section>
+
+<details class="block wait">
+  <summary><strong>🟡 Ожидают оценок ({{ waiting|length }})</strong></summary>
+  {% for s, info in waiting %}
+    {% include "_row.html" %}
+  {% else %}
+    <p>Пусто.</p>
+  {% endfor %}
+</details>
+
+<section class="block over">
+  <h2>🔴 Просрочено <span class="count">{{ overdue|length }}</span></h2>
+  {% if overdue %}
+    {% for s, info in overdue %}
+      {% include "_row.html" %}
+    {% endfor %}
+  {% else %}
+    <p>Просроченных нет.</p>
+  {% endif %}
+</section>
+
+<section class="block">
+  <h2>📅 Завтра <span class="count">{{ tomorrow|length }}</span></h2>
+  {% if tomorrow %}
+    {% for s, info in tomorrow %}
+      <div class="row">
+        <div>
+          <strong>{{ s.subject }}</strong> · гр. {{ s.group_name }} · {{ s.exam_time }}
+          <div class="meta">{{ s.direction }} · {{ s.kind }} · {{ s.form }}</div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p>Завтра экзаменов нет.</p>
+  {% endif %}
+</section>
+
+{% if show_modal and not done %}
+<div class="modal" id="sum">
+  <div class="box">
+    <h2>Сводка на сегодня</h2>
+    <p>Напечатать <strong>{{ print_today|length }}</strong> ведомостей (из них <strong>{{ print_sheets|length }}</strong> с листами).</p>
+    <p>Закрыть <strong>{{ close_soon|length }}</strong> ведомостей.</p>
+    <p>Просрочено <strong>{{ overdue|length }}</strong>.</p>
+    <button class="btn good" type="button" onclick="document.getElementById('sum').remove()">Понятно</button>
+  </div>
+</div>
+<script>
+  const k = 'vedomosti-modal-' + '{{ today.isoformat() }}';
+  if (localStorage.getItem(k)) document.getElementById('sum')?.remove();
+  else {
+    document.querySelector('#sum .btn')?.addEventListener('click', () => localStorage.setItem(k, '1'));
+  }
+</script>
+{% endif %}
+{% endblock %}

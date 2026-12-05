@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Контроль ведомостей{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/">Контроль ведомостей</a>
+      <nav>
+        <a href="/" class="{{ 'active' if nav=='today' else '' }}">Сегодня</a>
+        <a href="/calendar" class="{{ 'active' if nav=='calendar' else '' }}">Календарь</a>
+        <a href="/statements" class="{{ 'active' if nav=='all' else '' }}">Все ведомости</a>
+        <a href="/upload" class="{{ 'active' if nav=='upload' else '' }}">Загрузка расписания</a>
+        <a href="/settings" class="{{ 'active' if nav=='settings' else '' }}">Настройки</a>
+      </nav>
+      <a class="bell {{ 'ok' if urgent==0 else '' }}" href="/" title="Срочные дела">🔔 {{ urgent }}</a>
+    </div>
+  </header>
+  <div class="wrap">
+    {% block body %}{% endblock %}
+  </div>
+</body>
+</html>

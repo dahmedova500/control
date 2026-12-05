@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% set nav = 'settings' %}
+{% block title %}Настройки{% endblock %}
+{% block body %}
+<h1>Настройки</h1>
+{% if saved %}<p class="block ok">Сохранено</p>{% endif %}
+
+<form class="block" method="post" action="/settings/save">
+  <p><label>Срок до блокировки (дней)</label><input type="number" min="1" name="block_days" value="{{ block_days }}" /></p>
+  <p><label>Напоминать, когда осталось дней</label><input type="number" min="1" name="reminder_days" value="{{ reminder_days }}" /></p>
+  <p><label>Часовой пояс</label><input name="timezone" value="{{ timezone }}" /></p>
+  <p><label>Симулировать сегодняшнюю дату (для проверки). Пусто — настоящая дата.</label><input type="date" name="simulated_today" value="{{ simulated }}" /></p>
+  <button class="btn good" type="submit">Сохранить</button>
+</form>
+
+<div class="block">
+  <h2>Праздники и нерабочие дни</h2>
+  <form method="post" action="/settings/holiday" class="filters">
+    <div><label>Дата</label><input type="date" name="day" required /></div>
+    <div><label>Название</label><input name="title" value="Нерабочий день" /></div>
+    <div><label>&nbsp;</label><button class="btn" type="submit">Добавить</button></div>
+  </form>
+  <table>
+    {% for h in holidays %}
+    <tr>
+      <td>{{ h.day.strftime('%d.%m.%Y') }}</td>
+      <td>{{ h.title }}</td>
+      <td>
+        <form method="post" action="/settings/holiday/{{ h.id }}/delete">
+          <button class="btn sec" type="submit">Удалить</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<p><a class="btn sec" href="/backup">Скачать резервную копию</a></p>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set nav = 'upload' %}
+{% block title %}Загрузка расписания{% endblock %}
+{% block body %}
+<h1>Загрузка расписания</h1>
+<p class="lead">Загрузите Excel (.xlsx) или CSV. Нужные колонки: Дата, Направление, Предмет, Курс, Вид, Форма проведения, Группы и время.</p>
+<p class="small">Если колонки «Форма проведения» нет, все строки будут записаны как «письменно», и появится предупреждение.</p>
+
+{% if not preview %}
+<form class="block" method="post" action="/upload/preview" enctype="multipart/form-data">
+  <p><input type="file" name="file" accept=".xlsx,.xlsm,.csv" required /></p>
+  <button class="btn" type="submit">Показать, что будет загружено</button>
+</form>
+{% endif %}
+
+{% for n in notices %}<p class="block soon">{{ n }}</p>{% endfor %}
+
+{% if preview %}
+  <div class="block">
+    <h2>Превью: {{ preview.filename }}</h2>
+    <p>Будет создано ведомостей: <strong>{{ preview.total }}</strong></p>
+    <p>Ошибок: {{ preview.bad|length }}. Подозрительных строк: {{ preview.warn|length }}.</p>
+    {% if preview.ok[:8] %}
+      <table>
+        <tr><th>Дата</th><th>Предмет</th><th>Группа</th><th>Время</th><th>Форма</th></tr>
+        {% for r in preview.ok[:12] %}
+        <tr>
+          <td>{{ r.exam_date }}</td><td>{{ r.subject }}</td><td>{{ r.group_name }}</td><td>{{ r.exam_time }}</td><td>{{ r.form }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    {% endif %}
+    {% if preview.bad %}
+      <h3>Ошибки</h3>
+      <ul>{% for r in preview.bad %}<li>{{ r.source_line }}: {{ r.errors|join('; ') }}</li>{% endfor %}</ul>
+    {% endif %}
+    <form method="post" action="/upload/confirm" style="display:inline">
+      <button class="btn good" type="submit">Подтвердить импорт</button>
+    </form>
+    <form method="post" action="/upload/cancel" style="display:inline">
+      <button class="btn sec" type="submit">Отмена</button>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}

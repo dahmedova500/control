@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% set nav = 'all' %}
+{% block title %}Ведомость{% endblock %}
+{% block body %}
+<h1>{{ 'Изменить ведомость' if item else 'Новая ведомость' }}</h1>
+<form method="post" action="/statements/save" class="block">
+  <input type="hidden" name="sid" value="{{ item.id if item else '' }}" />
+  <div class="filters">
+    <div><label>Дата экзамена</label><input type="date" name="exam_date" required value="{{ item.exam_date.isoformat() if item else '' }}" /></div>
+    <div><label>Время</label><input name="exam_time" placeholder="08:30" value="{{ item.exam_time if item else '' }}" /></div>
+    <div><label>Курс</label><input name="course" value="{{ item.course if item else '' }}" /></div>
+    <div><label>Группа</label><input name="group_name" required value="{{ item.group_name if item else '' }}" /></div>
+    <div>
+      <label>Вид</label>
+      <select name="kind">
+        {% for k in ['Зачет','Дифф. зачет','Экзамен'] %}
+          <option {{ 'selected' if item and item.kind==k else '' }}>{{ k }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>Форма проведения</label>
+      <select name="form">
+        {% for k,v in form_labels.items() %}
+          <option value="{{ k }}" {{ 'selected' if item and item.form==k else '' }}>{{ v }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <p><label>Направление</label><input name="direction" required value="{{ item.direction if item else '' }}" /></p>
+  <p><label>Предмет</label><input name="subject" required value="{{ item.subject if item else '' }}" /></p>
+  <p><label>Аудитория</label><input name="room" value="{{ item.room if item else '' }}" /></p>
+  <p><label>Преподаватель</label><input name="teacher" value="{{ item.teacher if item else '' }}" /></p>
+  <p><label>Примечание</label><textarea name="note" rows="3">{{ item.note if item else '' }}</textarea></p>
+  <button class="btn good" type="submit">Сохранить</button>
+  <a class="btn sec" href="/statements">Отмена</a>
+</form>
+{% endblock %}

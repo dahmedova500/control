@@ -1,0 +1,36 @@
+<div class="row">
+  <div>
+    <strong>{{ s.exam_date.strftime('%d.%m.%Y') }}{% if s.exam_time %} · {{ s.exam_time }}{% endif %}</strong>
+    — {{ s.subject }} · гр. {{ s.group_name }} · {{ s.course }} курс
+    <div class="meta">{{ s.direction }} · {{ s.kind }} · {{ s.form }}
+      {% if info.status_label %}<span class="tag {{ 'red' if s.status=='blocked' else 'orange' if info.soon else 'green' if s.status in ['closed','closed_late'] else 'blue' }}">{{ info.status_label }}</span>{% endif %}
+      {% if info.days_left is not none and s.status in ['printed','blocked'] %}
+        · осталось {{ info.days_left }} дн.
+        {% if info.block_on %}(блок {{ info.block_on.strftime('%d.%m') }}){% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="actions">
+    {% if s.status == 'waiting_print' %}
+      <form method="post" action="/print/{{ s.id }}">
+        <button class="btn" type="submit">Напечатано</button>
+      </form>
+    {% endif %}
+    {% if info.need_sheets and s.status != 'waiting_print' and not s.sheets_printed %}
+      <form method="post" action="/sheets/{{ s.id }}">
+        <button class="btn sec" type="submit">Листы напечатаны</button>
+      </form>
+    {% endif %}
+    {% if s.status in ['printed','blocked'] %}
+      <form method="post" action="/close/{{ s.id }}">
+        <button class="btn good" type="submit">Закрыта</button>
+      </form>
+    {% endif %}
+    {% if s.status != 'waiting_print' %}
+      <form method="post" action="/undo/{{ s.id }}" onsubmit="return confirm('Отменить последнее действие?');">
+        <button class="btn sec" type="submit">Отменить</button>
+      </form>
+    {% endif %}
+    <a class="btn sec" href="/statements/{{ s.id }}/edit">Изменить</a>
+  </div>
+</div>
