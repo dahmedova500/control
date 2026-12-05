@@ -199,6 +199,29 @@ def undo_status(db: Session, sid: int) -> Statement:
     return s
 
 
+def recalc_planned_dates(db: Session) -> int:
+    """Пересчитать плановые даты печати (после изменения праздников)."""
+    hol = holidays_set(db)
+    changed = 0
+    for s in db.scalars(select(Statement)).all():
+        planned = planned_print_date(s.exam_date, hol)
+        if s.planned_print_date != planned:
+            s.planned_print_date = planned
+            changed += 1
+    db.commit()
+    return changed
+
+
+def delete_statement(db: Session, sid: int) -> bool:
+    s = db.get(Statement, sid)
+    if not s:
+        return False
+    log(db, "delete", s.id, f"{s.exam_date.isoformat()} {s.subject}, гр. {s.group_name}")
+    db.delete(s)
+    db.commit()
+    return True
+
+
 def undo_sheets(db: Session, sid: int) -> Statement:
     s = db.get(Statement, sid)
     if not s:
@@ -247,7 +270,9 @@ def extra(s: Statement, db: Session, t: date | None = None) -> dict:
     need = sheets_needed(s.form)
     blk = block_date(s.actual_print_date, days) if s.actual_print_date else None
     left = days_left(blk, t) if blk else None
-    overdue_print = s.status == "waiting_print" and s.planned_print_date < t and s.exam_date >= t
+    # Ненапечатанная ведомость остаётся просроченной и после экзамена,
+    # пока её не напечатают: иначе она пропадает из всех списков.
+    overdue_print = s.status == "waiting_print" and s.planned_print_date < t
     overdue_sheets = (
         need
         and not s.sheets_printed

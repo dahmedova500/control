@@ -44,6 +44,8 @@ from app.services import (
     undo_sheets,
     weekday_ru,
     block_days,
+    delete_statement,
+    recalc_planned_dates,
 )
 
 TEMPLATES = Path(__file__).parent / "templates"
@@ -71,7 +73,9 @@ def startup():
     db = get_session()
     try:
         ensure_defaults(db)
-        seed_if_empty(db)
+        # Демо-данные только по явной просьбе: в рабочей базе их быть не должно.
+        if os.environ.get("VEDOMOSTI_DEMO") == "1":
+            seed_if_empty(db)
         refresh_statuses(db)
     finally:
         db.close()
@@ -343,6 +347,12 @@ def statement_save(
     return RedirectResponse("/statements", status_code=303)
 
 
+@app.post("/statements/{sid}/delete")
+def statement_delete(sid: int, db: Session = Depends(db_dep)):
+    delete_statement(db, sid)
+    return RedirectResponse("/statements", status_code=303)
+
+
 @app.get("/upload", response_class=HTMLResponse)
 def upload_page(request: Request, db: Session = Depends(db_dep)):
     return render(request, "upload.html", db, preview=None, notices=[], error="")
@@ -412,11 +422,7 @@ def settings_save(
     set_setting(db, "block_days", str(block_days_val))
     set_setting(db, "reminder_days", str(reminder_days_val))
     set_setting(db, "simulated_today", simulated_today_val)
-    # пересчитать плановые даты печати
-    hol = holidays_set(db)
-    for s in db.scalars(select(Statement)).all():
-        s.planned_print_date = planned_print_date(s.exam_date, hol)
-    db.commit()
+    recalc_planned_dates(db)
     return RedirectResponse("/settings?saved=1", status_code=303)
 
 
@@ -426,6 +432,7 @@ def add_holiday(db: Session = Depends(db_dep), day: str = Form(), title: str = F
     if not db.scalar(select(Holiday).where(Holiday.day == d)):
         db.add(Holiday(day=d, title=title or "Нерабочий день"))
         db.commit()
+        recalc_planned_dates(db)
     return RedirectResponse("/settings?saved=1", status_code=303)
 
 
@@ -435,6 +442,7 @@ def del_holiday(hid: int, db: Session = Depends(db_dep)):
     if h:
         db.delete(h)
         db.commit()
+        recalc_planned_dates(db)
     return RedirectResponse("/settings?saved=1", status_code=303)
 
 

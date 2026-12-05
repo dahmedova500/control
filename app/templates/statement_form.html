@@ -39,4 +39,9 @@
     <a class="btn ghost" href="/statements">Отмена</a>
   </div>
 </form>
+{% if item %}
+<form method="post" action="/statements/{{ item.id }}/delete" class="page-actions" onsubmit="return confirm('Удалить эту ведомость насовсем? Отменить будет нельзя.');">
+  <button class="btn danger" type="submit">Удалить ведомость</button>
+</form>
+{% endif %}
 {% endblock %}

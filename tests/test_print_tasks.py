@@ -4,8 +4,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.dates import planned_print_date
-from app.models import Base, Statement
+from app.models import Base, Holiday, Statement
 from app.services import (
+    delete_statement,
+    recalc_planned_dates,
     dashboard,
     extra,
     ensure_defaults,
@@ -123,8 +125,39 @@ def test_past_exam_sheets_not_overdue():
     s = _add(db, date(2026, 12, 3), "письменно")
     s.sheets_printed = False
     db.commit()
+    mark_printed(db, s.id, today)
     info = extra(s, db, today)
     assert info["overdue_sheets"] is False
     data = dashboard(db)
     overdue_ids = {x[0].id for x in data["overdue"]}
     assert s.id not in overdue_ids
+
+
+def test_unprinted_stays_overdue_after_exam():
+    db = _db()
+    today = date(2026, 12, 9)
+    set_setting(db, "simulated_today", today.isoformat())
+    s = _add(db, date(2026, 12, 3), "устно")
+    info = extra(s, db, today)
+    assert info["overdue_print"] is True
+    assert s.id in {x[0].id for x in dashboard(db)["overdue"]}
+    mark_printed(db, s.id, today)
+    assert s.id not in {x[0].id for x in dashboard(db)["overdue"]}
+
+
+def test_holiday_change_moves_print_date():
+    db = _db()
+    s = _add(db, date(2026, 12, 10), "устно")
+    assert s.planned_print_date == date(2026, 12, 9)
+    db.add(Holiday(day=date(2026, 12, 9)))
+    db.commit()
+    assert recalc_planned_dates(db) == 1
+    assert db.get(Statement, s.id).planned_print_date == date(2026, 12, 8)
+
+
+def test_delete_statement():
+    db = _db()
+    s = _add(db, date(2026, 12, 10), "устно")
+    assert delete_statement(db, s.id) is True
+    assert db.get(Statement, s.id) is None
+    assert delete_statement(db, s.id) is False
