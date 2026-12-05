@@ -23,6 +23,7 @@
       </div>
     {% endif %}
     {{ badge(s, info) }}
+    {% if info.overdue_sheets %}<span class="badge badge-warn"><i class="badge-dot"></i>листы</span>{% endif %}
     <div class="actions">
       {% if s.status == 'waiting_print' %}
         <form method="post" action="/print/{{ s.id }}">

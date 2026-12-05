@@ -150,10 +150,6 @@ def mark_printed(db: Session, sid: int, print_date: date | None = None, sheets: 
         raise ValueError("Ведомость не найдена")
     s.actual_print_date = print_date or today(db)
     s.status = "printed"
-    if sheets is True:
-        s.sheets_printed = True
-    if sheets_needed(s.form) is False:
-        s.sheets_printed = False
     log(db, "print", s.id, f"Печать {s.actual_print_date.isoformat()}")
     db.commit()
     return s
@@ -163,8 +159,11 @@ def mark_sheets(db: Session, sid: int) -> Statement:
     s = db.get(Statement, sid)
     if not s:
         raise ValueError("Ведомость не найдена")
+    if not sheets_needed(s.form):
+        return s
     s.sheets_printed = True
-    log(db, "sheets", s.id, "Листы напечатаны")
+    s.sheets_printed_at = today(db)
+    log(db, "sheets", s.id, f"Листы {s.sheets_printed_at.isoformat()}")
     db.commit()
     return s
 
@@ -194,9 +193,19 @@ def undo_status(db: Session, sid: int) -> Statement:
         log(db, "undo", s.id, "Отмена закрытия")
     elif s.status in {"printed", "blocked"}:
         s.actual_print_date = None
-        s.sheets_printed = False
         s.status = "waiting_print"
         log(db, "undo", s.id, "Отмена печати")
+    db.commit()
+    return s
+
+
+def undo_sheets(db: Session, sid: int) -> Statement:
+    s = db.get(Statement, sid)
+    if not s:
+        raise ValueError("Ведомость не найдена")
+    s.sheets_printed = False
+    s.sheets_printed_at = None
+    log(db, "undo_sheets", s.id, "Отмена печати листов")
     db.commit()
     return s
 
@@ -238,16 +247,30 @@ def extra(s: Statement, db: Session, t: date | None = None) -> dict:
     need = sheets_needed(s.form)
     blk = block_date(s.actual_print_date, days) if s.actual_print_date else None
     left = days_left(blk, t) if blk else None
-    overdue_print = s.status == "waiting_print" and s.planned_print_date < t
+    overdue_print = s.status == "waiting_print" and s.planned_print_date < t and s.exam_date >= t
+    overdue_sheets = (
+        need
+        and not s.sheets_printed
+        and s.planned_print_date < t
+        and s.exam_date >= t
+    )
+    if need and s.sheets_printed:
+        sheets_state = "printed"
+    elif need:
+        sheets_state = "needed"
+    else:
+        sheets_state = "none"
     return {
         "need_sheets": need,
         "block_on": blk,
         "last_safe": last_safe_day(s.actual_print_date, days) if s.actual_print_date else None,
         "days_left": left,
         "soon": s.status == "printed" and left is not None and 0 < left <= rem,
-        "overdue": s.status == "blocked" or overdue_print,
+        "overdue": s.status == "blocked" or overdue_print or overdue_sheets,
         "status_label": STATUS_LABELS.get(s.status, s.status),
         "overdue_print": overdue_print,
+        "overdue_sheets": overdue_sheets,
+        "sheets_state": sheets_state,
     }
 
 
@@ -257,30 +280,47 @@ def dashboard(db: Session) -> dict:
     rem = reminder_days(db)
     items = list(db.scalars(select(Statement).order_by(Statement.exam_date, Statement.exam_time)).all())
     print_today, close_soon, waiting, overdue, tomorrow, closed_today = [], [], [], [], [], []
+    vedomosti_today, sheets_today = [], []
     for s in items:
         info = extra(s, db, t)
         rec = (s, info)
-        if s.planned_print_date == t and s.status == "waiting_print":
-            print_today.append(rec)
+        if s.planned_print_date == t and s.status not in {"closed", "closed_late"}:
+            vedomosti_today.append(rec)
+            if info["need_sheets"]:
+                sheets_today.append(rec)
+            if s.status == "waiting_print":
+                print_today.append(rec)
         if s.status == "printed" and info["soon"]:
             close_soon.append(rec)
         elif s.status == "printed" and info["days_left"] is not None and info["days_left"] > rem:
             waiting.append(rec)
-        if s.status == "blocked" or info["overdue_print"]:
+        if s.status == "blocked" or info["overdue_print"] or info["overdue_sheets"]:
             overdue.append(rec)
         if s.exam_date == t + timedelta(days=1):
             tomorrow.append(rec)
         if s.status in {"closed", "closed_late"} and s.closed_at == t:
             closed_today.append(rec)
     close_soon.sort(key=lambda x: x[1]["days_left"] or 99)
+
+    def _task_sort(done):
+        return lambda rec: (1 if done(rec[0]) else 0, rec[0].exam_time or "", rec[0].subject)
+
+    vedomosti_today.sort(key=_task_sort(lambda s: s.status != "waiting_print"))
+    sheets_today.sort(key=_task_sort(lambda s: s.sheets_printed))
     print_sheets = [x for x in print_today if x[1]["need_sheets"]]
     print_only = [x for x in print_today if not x[1]["need_sheets"]]
-    urgent = len(print_today) + len(close_soon) + len(overdue)
+    vedomosti_left = sum(1 for s, _ in vedomosti_today if s.status == "waiting_print")
+    sheets_left = sum(1 for s, _ in sheets_today if not s.sheets_printed)
+    urgent = vedomosti_left + sheets_left + len(close_soon) + len(overdue)
     return {
         "today": t,
         "print_today": print_today,
         "print_sheets": print_sheets,
         "print_only": print_only,
+        "vedomosti_today": vedomosti_today,
+        "sheets_today": sheets_today,
+        "vedomosti_left": vedomosti_left,
+        "sheets_left": sheets_left,
         "close_soon": close_soon,
         "waiting": waiting,
         "closed_today": closed_today,
@@ -332,8 +372,11 @@ def month_cells(db: Session, year: int, month: int) -> list[dict]:
 
 def day_details(db: Session, day: date) -> dict:
     t = today(db)
+    nxt = day + timedelta(days=1)
     items = list(db.scalars(select(Statement)).all())
     exams, prints, blocks = [], [], []
+    print_sheets_day, next_print_sheets = [], []
+    next_exams, next_prints, next_blocks = [], [], []
     for s in items:
         info = extra(s, db, t)
         rec = (s, info)
@@ -341,9 +384,31 @@ def day_details(db: Session, day: date) -> dict:
             exams.append(rec)
         if s.planned_print_date == day:
             prints.append(rec)
+            if info["need_sheets"]:
+                print_sheets_day.append(rec)
         if info["block_on"] == day:
             blocks.append(rec)
-    return {"date": day, "exams": exams, "prints": prints, "blocks": blocks}
+        if s.exam_date == nxt:
+            next_exams.append(rec)
+        if s.planned_print_date == nxt:
+            next_prints.append(rec)
+            if info["need_sheets"]:
+                next_print_sheets.append(rec)
+        if info["block_on"] == nxt:
+            next_blocks.append(rec)
+    return {
+        "date": day,
+        "exams": exams,
+        "prints": prints,
+        "print_sheets": print_sheets_day,
+        "blocks": blocks,
+        "next_date": nxt,
+        "next_label": format_long(nxt),
+        "next_exams": next_exams,
+        "next_prints": next_prints,
+        "next_print_sheets": next_print_sheets,
+        "next_blocks": next_blocks,
+    }
 
 
 def export_xlsx(rows: list[tuple[Statement, dict]]) -> BytesIO:
@@ -366,7 +431,8 @@ def export_xlsx(rows: list[tuple[Statement, dict]]) -> BytesIO:
             "Осталось дней",
             "Дата блокировки",
             "Преподаватель",
-            "Листы",
+            "Листы нужны",
+            "Листы напечатаны",
         ]
     )
     for s, info in rows:
@@ -387,6 +453,7 @@ def export_xlsx(rows: list[tuple[Statement, dict]]) -> BytesIO:
                 info["block_on"].isoformat() if info["block_on"] else "",
                 s.teacher or "",
                 "да" if info["need_sheets"] else "нет",
+                "да" if s.sheets_printed else "нет",
             ]
         )
     buf = BytesIO()

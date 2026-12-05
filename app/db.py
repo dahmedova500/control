@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import Base
@@ -19,6 +19,11 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 def init_db() -> None:
     Base.metadata.create_all(engine)
+    with engine.connect() as conn:
+        cols = [row[1] for row in conn.execute(text("PRAGMA table_info(statements)"))]
+        if "sheets_printed_at" not in cols:
+            conn.execute(text("ALTER TABLE statements ADD COLUMN sheets_printed_at DATE"))
+            conn.commit()
 
 
 def get_session() -> Session:

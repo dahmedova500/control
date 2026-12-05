@@ -41,6 +41,7 @@ from app.services import (
     today,
     tz_name,
     undo_status,
+    undo_sheets,
     weekday_ru,
     block_days,
 )
@@ -106,11 +107,27 @@ def do_print(sid: int, request: Request, db: Session = Depends(db_dep), print_da
 
 
 @app.post("/print-all")
-def do_print_all(request: Request, db: Session = Depends(db_dep), confirm: str = Form(default="")):
+def do_print_all(request: Request, db: Session = Depends(db_dep), confirm: str = Form(default=""), scope: str = Form(default="all")):
     if confirm == "yes":
         data = dashboard(db)
-        for s, _ in data["print_today"]:
+        for s, info in data["vedomosti_today"]:
+            if s.status != "waiting_print":
+                continue
+            if scope == "written" and not info["need_sheets"]:
+                continue
+            if scope == "oral" and info["need_sheets"]:
+                continue
             mark_printed(db, s.id, today(db), sheets=None)
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/sheets-all")
+def do_sheets_all(request: Request, db: Session = Depends(db_dep), confirm: str = Form(default="")):
+    if confirm == "yes":
+        data = dashboard(db)
+        for s, _ in data["sheets_today"]:
+            if not s.sheets_printed:
+                mark_sheets(db, s.id)
     return RedirectResponse("/", status_code=303)
 
 
@@ -129,6 +146,12 @@ def do_close(sid: int, request: Request, db: Session = Depends(db_dep)):
 @app.post("/undo/{sid}")
 def do_undo(sid: int, request: Request, db: Session = Depends(db_dep)):
     undo_status(db, sid)
+    return RedirectResponse(request.headers.get("referer") or "/", status_code=303)
+
+
+@app.post("/undo-sheets/{sid}")
+def do_undo_sheets(sid: int, request: Request, db: Session = Depends(db_dep)):
+    undo_sheets(db, sid)
     return RedirectResponse(request.headers.get("referer") or "/", status_code=303)
 
 
@@ -192,6 +215,7 @@ def statements_page(
     status: str = "",
     form: str = "",
     q: str = "",
+    sheets: str = "",
 ):
     refresh_statuses(db)
     stmt = select(Statement)
@@ -212,6 +236,12 @@ def statements_page(
         stmt = stmt.where(or_(Statement.subject.like(like), Statement.group_name.like(like), Statement.direction.like(like)))
     stmt = stmt.order_by(Statement.exam_date, Statement.exam_time)
     rows = [(s, extra(s, db)) for s in db.scalars(stmt).all()]
+    if sheets == "needed":
+        rows = [r for r in rows if r[1]["sheets_state"] == "needed"]
+    elif sheets == "printed":
+        rows = [r for r in rows if r[1]["sheets_state"] == "printed"]
+    elif sheets == "none":
+        rows = [r for r in rows if r[1]["sheets_state"] == "none"]
     dirs = sorted({row[0] for row in db.execute(select(Statement.direction).distinct()).all() if row[0]})
     return render(
         request,
@@ -219,7 +249,7 @@ def statements_page(
         db,
         rows=rows,
         dirs=dirs,
-        filters={"date_from": date_from, "date_to": date_to, "direction": direction, "course": course, "status": status, "form": form, "q": q},
+        filters={"date_from": date_from, "date_to": date_to, "direction": direction, "course": course, "status": status, "form": form, "q": q, "sheets": sheets},
     )
 
 
@@ -233,6 +263,7 @@ def statements_export(
     status: str = "",
     form: str = "",
     q: str = "",
+    sheets: str = "",
 ):
     stmt = select(Statement)
     if date_from:
@@ -251,6 +282,12 @@ def statements_export(
         like = f"%{q}%"
         stmt = stmt.where(or_(Statement.subject.like(like), Statement.group_name.like(like)))
     rows = [(s, extra(s, db)) for s in db.scalars(stmt.order_by(Statement.exam_date)).all()]
+    if sheets == "needed":
+        rows = [r for r in rows if r[1]["sheets_state"] == "needed"]
+    elif sheets == "printed":
+        rows = [r for r in rows if r[1]["sheets_state"] == "printed"]
+    elif sheets == "none":
+        rows = [r for r in rows if r[1]["sheets_state"] == "none"]
     buf = export_xlsx(rows)
     return StreamingResponse(
         buf,

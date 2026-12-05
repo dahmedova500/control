@@ -1,0 +1,40 @@
+{% from "_macros.html" import ico %}
+<div class="stmt {{ 'done' if done else '' }}" data-dir="{{ s.direction }}" data-teacher="{{ s.teacher or 'Без преподавателя' }}">
+  <div class="stmt-main">
+    <div class="stmt-title" title="{{ s.subject }}">
+      <span class="num">{% if s.exam_time %}{{ s.exam_time }}{% else %}—{% endif %}</span>
+      — {{ s.subject }}
+    </div>
+    <div class="stmt-meta">
+      {{ s.direction }} · {{ s.course }} курс · гр. {{ s.group_name }}
+      {% if s.room %} · ауд. {{ s.room }}{% endif %}
+      {% if s.teacher %} · {{ s.teacher }}{% endif %}
+    </div>
+  </div>
+  <div class="stmt-side">
+    <span class="badge badge-wait"><i class="badge-dot"></i>{{ s.form }}</span>
+    {% if mode == 'vedomost' %}
+      {% if s.status == 'waiting_print' %}
+        <form method="post" action="/print/{{ s.id }}">
+          <button class="btn" type="submit">Напечатано</button>
+        </form>
+      {% else %}
+        <span class="done-mark">{{ ico('check', 16) }} {{ s.actual_print_date.strftime('%d.%m') if s.actual_print_date else '' }}</span>
+        <form method="post" action="/undo/{{ s.id }}" onsubmit="return confirm('Отменить печать ведомости? Листы не изменятся.');">
+          <button class="btn danger" type="submit">Отменить</button>
+        </form>
+      {% endif %}
+    {% else %}
+      {% if not s.sheets_printed %}
+        <form method="post" action="/sheets/{{ s.id }}">
+          <button class="btn" type="submit">Листы напечатаны</button>
+        </form>
+      {% else %}
+        <span class="done-mark">{{ ico('check', 16) }} {{ s.sheets_printed_at.strftime('%d.%m') if s.sheets_printed_at else '' }}</span>
+        <form method="post" action="/undo-sheets/{{ s.id }}" onsubmit="return confirm('Отменить печать листов? Статус ведомости не изменится.');">
+          <button class="btn danger" type="submit">Отменить</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>

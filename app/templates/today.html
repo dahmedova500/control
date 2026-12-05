@@ -3,76 +3,81 @@
 {% set nav = 'today' %}
 {% block title %}Сегодня — Контроль ведомостей{% endblock %}
 {% block body %}
-<p class="kicker">Сегодня</p>
 <h1>Сегодня, {{ today_label }}</h1>
-<p class="lead">Завтра экзаменов: {{ tomorrow|length }}. Нужно напечатать: {{ print_today|length }}.</p>
+<p class="lead">Что нужно сделать прямо сейчас.</p>
 
 {% if done %}
   <div class="card empty">
     <div class="empty-ico">{{ ico('check', 32) }}</div>
     <h2>На сегодня всё сделано</h2>
-    <p class="muted">Срочных дел нет. Можно закрыть ожидающие ведомости, когда будут оценки.</p>
-  </div>
-{% else %}
-  <div class="stats">
-    <div class="stat">
-      <div class="stat-num">{{ print_today|length }}</div>
-      <div class="stat-label">Напечатать</div>
-    </div>
-    <div class="stat">
-      <div class="stat-num">{{ close_soon|length }}</div>
-      <div class="stat-label">Закрыть скоро</div>
-    </div>
-    <div class="stat">
-      <div class="stat-num">{{ overdue|length }}</div>
-      <div class="stat-label">Просрочено</div>
-    </div>
-    <div class="stat">
-      <div class="stat-num">{{ tomorrow|length }}</div>
-      <div class="stat-label">Завтра экзаменов</div>
-    </div>
   </div>
 {% endif %}
 
-{% if not done %}
-<section class="card" id="print-today">
+<section class="card print-block" id="print-vedomosti" data-block="vedomosti">
   <div class="card-head">
-    <div>
-      <p class="kicker">Печать</p>
-      <h2>{{ ico('printer', 22) }} Нужно напечатать сегодня</h2>
-    </div>
-    {% if print_today %}
-    <form method="post" action="/print-all" onsubmit="return confirm('Отметить все сегодняшние ведомости как напечатанные?');">
+    <h2>{{ ico('printer', 22) }} Ведомости <span class="count">{{ vedomosti_left }}</span> <span class="count-rest">из {{ vedomosti_today|length }}</span></h2>
+    {% if vedomosti_left %}
+    <form method="post" action="/print-all" onsubmit="return confirm('Отметить {{ vedomosti_left }} ведомостей как напечатанные?');">
       <input type="hidden" name="confirm" value="yes" />
-      <button class="btn" type="submit">Напечатано для всех <span class="arrow">{{ ico('arrow', 12) }}</span></button>
+      <input type="hidden" name="scope" value="all" />
+      <button class="btn" type="submit">Отметить все напечатанными</button>
     </form>
     {% endif %}
   </div>
-  {% if print_today %}
-    {% if print_sheets %}
-      <p class="subhead">Ведомость + экзаменационные листы</p>
-      {% for s, info in print_sheets %}
-        {% include "_row.html" %}
-      {% endfor %}
+  <div class="seg" role="group" aria-label="Группировка">
+    <button type="button" class="seg-btn active" data-group="none">Список</button>
+    <button type="button" class="seg-btn" data-group="dir">По направлениям</button>
+    <button type="button" class="seg-btn" data-group="teacher">По преподавателям</button>
+  </div>
+  {% if vedomosti_today %}
+    {% if vedomosti_left == 0 %}
+      <p class="done-banner">{{ ico('check', 18) }} Всё напечатано</p>
     {% endif %}
-    {% if print_only %}
-      <p class="subhead">Только ведомость</p>
-      {% for s, info in print_only %}
-        {% include "_row.html" %}
+    <div class="task-list">
+      {% for s, info in vedomosti_today %}
+        {% with mode='vedomost', done=(s.status != 'waiting_print') %}
+          {% include "_print_row.html" %}
+        {% endwith %}
       {% endfor %}
-    {% endif %}
+    </div>
   {% else %}
-    <p class="muted">На сегодня печати нет.</p>
+    <p class="muted">Ведомостей на сегодня нет.</p>
+  {% endif %}
+</section>
+
+<section class="card print-block" id="print-sheets" data-block="sheets">
+  <div class="card-head">
+    <h2>{{ ico('file', 22) }} Экзаменационные листы <span class="count">{{ sheets_left }}</span> <span class="count-rest">из {{ sheets_today|length }}</span></h2>
+    {% if sheets_left %}
+    <form method="post" action="/sheets-all" onsubmit="return confirm('Отметить {{ sheets_left }} комплектов листов как напечатанные?');">
+      <input type="hidden" name="confirm" value="yes" />
+      <button class="btn" type="submit">Отметить все напечатанными</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="seg" role="group" aria-label="Группировка">
+    <button type="button" class="seg-btn active" data-group="none">Список</button>
+    <button type="button" class="seg-btn" data-group="dir">По направлениям</button>
+    <button type="button" class="seg-btn" data-group="teacher">По преподавателям</button>
+  </div>
+  {% if sheets_today %}
+    {% if sheets_left == 0 %}
+      <p class="done-banner">{{ ico('check', 18) }} Всё напечатано</p>
+    {% endif %}
+    <div class="task-list">
+      {% for s, info in sheets_today %}
+        {% with mode='sheets', done=s.sheets_printed %}
+          {% include "_print_row.html" %}
+        {% endwith %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">Экзаменационных листов на сегодня нет.</p>
   {% endif %}
 </section>
 
 <section class="card-dark" id="close-soon">
-  <div class="card-head">
-    <div>
-      <p class="kicker">Срочно</p>
-      <h2>{{ ico('clock', 22) }} Скоро блокировка</h2>
-    </div>
-  </div>
+  <h2>{{ ico('clock', 22) }} Нужно закрыть — скоро блокировка <span class="count">{{ close_soon|length }}</span></h2>
   {% if close_soon %}
     {% for s, info in close_soon %}
       {% include "_row.html" %}
@@ -82,26 +87,9 @@
   {% endif %}
 </section>
 
-<section class="card" id="overdue">
-  <div class="card-head">
-    <div>
-      <p class="kicker">Контроль</p>
-      <h2>{{ ico('alert', 22) }} Просрочено <span class="badge badge-danger"><i class="badge-dot"></i>{{ overdue|length }}</span></h2>
-    </div>
-  </div>
-  {% if overdue %}
-    {% for s, info in overdue %}
-      {% include "_row.html" %}
-    {% endfor %}
-  {% else %}
-    <p class="muted">Просроченных нет.</p>
-  {% endif %}
-</section>
-{% endif %}
-
 <details class="card quiet keep" id="waiting">
   <summary>
-    <h3>{{ ico('clock', 18) }} Ожидают оценок · {{ waiting|length }}</h3>
+    <h2>{{ ico('clock', 18) }} Ожидают оценок <span class="count">{{ waiting|length }}</span></h2>
   </summary>
   {% if waiting %}
     {% for s, info in waiting %}
@@ -113,9 +101,9 @@
 </details>
 
 {% if closed_today %}
-<details class="card keep" id="closed-today" open>
+<details class="card keep" id="closed-today">
   <summary>
-    <h3>{{ ico('check', 18) }} Закрыты сегодня · {{ closed_today|length }}</h3>
+    <h2>{{ ico('check', 18) }} Закрыты сегодня <span class="count">{{ closed_today|length }}</span></h2>
   </summary>
   {% for s, info in closed_today %}
     {% include "_row.html" %}
@@ -123,10 +111,19 @@
 </details>
 {% endif %}
 
-<details class="card quiet keep" id="tomorrow">
-  <summary>
-    <h3>{{ ico('calendar', 18) }} Завтра · {{ tomorrow|length }}</h3>
-  </summary>
+<section class="card" id="overdue">
+  <h2>{{ ico('alert', 22) }} Просрочено <span class="count">{{ overdue|length }}</span></h2>
+  {% if overdue %}
+    {% for s, info in overdue %}
+      {% include "_row.html" %}
+    {% endfor %}
+  {% else %}
+    <p class="muted">Просроченных нет.</p>
+  {% endif %}
+</section>
+
+<section class="card" id="tomorrow">
+  <h2>{{ ico('calendar', 22) }} Завтра <span class="count">{{ tomorrow|length }}</span></h2>
   {% if tomorrow %}
     {% for s, info in tomorrow %}
       <div class="stmt">
@@ -139,25 +136,57 @@
   {% else %}
     <p class="muted">Завтра экзаменов нет.</p>
   {% endif %}
-</details>
+</section>
 
 {% if show_modal and not done %}
 <div class="modal" id="sum">
   <div class="box">
-    <p class="kicker">Сводка</p>
-    <h2>На сегодня</h2>
-    <p>Напечатать <strong>{{ print_today|length }}</strong> ведомостей (из них {{ print_sheets|length }} с листами).</p>
+    <h2>Сводка на сегодня</h2>
+    <p>Напечатать ведомостей: <strong>{{ vedomosti_left }}</strong>.</p>
+    <p>Напечатать листов: <strong>{{ sheets_left }}</strong>.</p>
     <p>Закрыть <strong>{{ close_soon|length }}</strong> ведомостей.</p>
     <p>Просрочено <strong>{{ overdue|length }}</strong>.</p>
-    <button class="btn" type="button" onclick="document.getElementById('sum').remove()">Понятно <span class="arrow">{{ ico('arrow', 12) }}</span></button>
+    <button class="btn" type="button" onclick="document.getElementById('sum').remove()">Понятно</button>
   </div>
 </div>
 <script>
   const k = 'vedomosti-modal-' + '{{ today.isoformat() }}';
-  if (localStorage.getItem(k)) document.getElementById('sum')?.remove();
+  if (localStorage.getItem(k)) document.getElementById('sum').remove();
   else {
-    document.querySelector('#sum .btn')?.addEventListener('click', () => localStorage.setItem(k, '1'));
+    document.querySelector('#sum .btn').addEventListener('click', function () { localStorage.setItem(k, '1'); });
   }
 </script>
 {% endif %}
+<script>
+  document.querySelectorAll(".print-block").forEach(function (block) {
+    const list = block.querySelector(".task-list");
+    if (!list) return;
+    const original = Array.from(list.children);
+    block.querySelectorAll(".seg-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        block.querySelectorAll(".seg-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        const mode = btn.getAttribute("data-group");
+        list.innerHTML = "";
+        if (mode === "none") {
+          original.forEach(function (el) { list.appendChild(el); });
+          return;
+        }
+        const key = mode === "dir" ? "dir" : "teacher";
+        const groups = {};
+        original.forEach(function (el) {
+          const g = el.getAttribute("data-" + key) || "—";
+          (groups[g] = groups[g] || []).push(el);
+        });
+        Object.keys(groups).sort().forEach(function (name) {
+          const h = document.createElement("p");
+          h.className = "panel-label";
+          h.textContent = name;
+          list.appendChild(h);
+          groups[name].forEach(function (el) { list.appendChild(el); });
+        });
+      });
+    });
+  });
+</script>
 {% endblock %}

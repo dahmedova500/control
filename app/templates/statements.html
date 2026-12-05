@@ -4,13 +4,10 @@
 {% block title %}Все ведомости{% endblock %}
 {% block body %}
 <div class="page-head">
-  <div>
-    <p class="kicker">Реестр</p>
-    <h1>Все ведомости</h1>
-  </div>
+  <h1>Все ведомости</h1>
   <div class="page-actions">
-    <a class="btn" href="/statements/new">{{ ico('plus', 16) }} Добавить <span class="arrow">{{ ico('arrow', 12) }}</span></a>
-    <a class="btn sec" href="/statements/export?date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&direction={{ filters.direction }}&course={{ filters.course }}&status={{ filters.status }}&form={{ filters.form }}&q={{ filters.q }}">{{ ico('download', 16) }} Выгрузить в Excel</a>
+    <a class="btn" href="/statements/new">{{ ico('plus', 16) }} Добавить</a>
+    <a class="btn sec" href="/statements/export?date_from={{ filters.date_from }}&date_to={{ filters.date_to }}&direction={{ filters.direction }}&course={{ filters.course }}&status={{ filters.status }}&form={{ filters.form }}&q={{ filters.q }}&sheets={{ filters.sheets }}">{{ ico('download', 16) }} Выгрузить в Excel</a>
   </div>
 </div>
 
@@ -19,15 +16,15 @@
 {% endif %}
 
 <form class="filters" method="get">
-  <div><label>С даты</label><input type="date" name="date_from" value="{{ filters.date_from }}" /></div>
-  <div><label>По дату</label><input type="date" name="date_to" value="{{ filters.date_to }}" /></div>
-  <div>
+  <div class="f-date"><label>С даты</label><input type="date" name="date_from" value="{{ filters.date_from }}" /></div>
+  <div class="f-date"><label>По дату</label><input type="date" name="date_to" value="{{ filters.date_to }}" /></div>
+  <div class="f-grow">
     <label>Направление</label>
     <input list="dirs" name="direction" value="{{ filters.direction }}" />
     <datalist id="dirs">{% for d in dirs %}<option value="{{ d }}"></option>{% endfor %}</datalist>
   </div>
-  <div><label>Курс</label><input name="course" value="{{ filters.course }}" /></div>
-  <div>
+  <div class="f-sm"><label>Курс</label><input name="course" value="{{ filters.course }}" /></div>
+  <div class="f-md">
     <label>Статус</label>
     <select name="status">
       <option value="">Все</option>
@@ -36,7 +33,7 @@
       {% endfor %}
     </select>
   </div>
-  <div>
+  <div class="f-md">
     <label>Форма</label>
     <select name="form">
       <option value="">Все</option>
@@ -45,15 +42,24 @@
       {% endfor %}
     </select>
   </div>
-  <div><label>Поиск</label><input name="q" value="{{ filters.q }}" placeholder="предмет, группа" /></div>
-  <div><label>&nbsp;</label><button class="btn" type="submit">Показать</button></div>
+  <div class="f-md">
+    <label>Листы</label>
+    <select name="sheets">
+      <option value="" {{ 'selected' if not filters.sheets else '' }}>Все</option>
+      <option value="needed" {{ 'selected' if filters.sheets=='needed' else '' }}>Нужны</option>
+      <option value="printed" {{ 'selected' if filters.sheets=='printed' else '' }}>Напечатаны</option>
+      <option value="none" {{ 'selected' if filters.sheets=='none' else '' }}>Не нужны</option>
+    </select>
+  </div>
+  <div class="f-grow"><label>Поиск</label><input name="q" value="{{ filters.q }}" placeholder="предмет или группа" /></div>
+  <div class="f-go"><button class="btn" type="submit">Показать</button></div>
 </form>
 
 <div class="table-wrap">
 <table class="data">
   <thead>
     <tr>
-      <th>Дата</th><th>Предмет</th><th>Группа</th><th>Преподаватель</th><th>Форма</th><th>Статус</th><th>Осталось</th><th></th>
+      <th>Дата</th><th>Предмет</th><th>Группа</th><th>Преподаватель</th><th>Форма</th><th>Листы</th><th>Статус</th><th>Осталось</th><th></th>
     </tr>
   </thead>
   <tbody>
@@ -67,6 +73,11 @@
       <td>{{ s.group_name }} / {{ s.course }} к.</td>
       <td>{{ s.teacher or "—" }}</td>
       <td>{{ s.form }}</td>
+      <td>
+        {% if info.sheets_state == 'printed' %}<span class="badge badge-ok"><i class="badge-dot"></i>напечатаны</span>
+        {% elif info.sheets_state == 'needed' %}<span class="badge badge-warn"><i class="badge-dot"></i>нужны</span>
+        {% else %}<span class="badge badge-wait"><i class="badge-dot"></i>не нужны</span>{% endif %}
+      </td>
       <td>{{ badge(s, info) }}</td>
       <td class="num">{% if info.days_left is not none %}{{ info.days_left }}{% else %}—{% endif %}</td>
       <td>
@@ -83,7 +94,7 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="8">Ничего не найдено.</td></tr>
+    <tr><td colspan="9">Ничего не найдено.</td></tr>
     {% endfor %}
   </tbody>
 </table>

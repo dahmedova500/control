@@ -34,15 +34,102 @@
   {% if selected %}
   <aside class="side-panel">
     <div class="card-head">
-      <h2>{{ selected.date.strftime('%d.%m.%Y') }}</h2>
+      <div>
+        <h2>{{ selected.date.strftime('%d.%m.%Y') }}</h2>
+        <p class="muted">{{ format_long(selected.date) }}</p>
+      </div>
       <a class="icon-btn" href="/calendar?year={{ year }}&month={{ month }}" aria-label="Закрыть">{{ ico('close', 18) }}</a>
     </div>
-    <p class="subhead">Экзамены</p>
-    {% for s, info in selected.exams %}{% include "_row.html" %}{% else %}<p class="muted">Нет.</p>{% endfor %}
-    <p class="subhead">Нужно печатать</p>
-    {% for s, info in selected.prints %}{% include "_row.html" %}{% else %}<p class="muted">Нет.</p>{% endfor %}
-    <p class="subhead">Блокируются</p>
-    {% for s, info in selected.blocks %}{% include "_row.html" %}{% else %}<p class="muted">Нет.</p>{% endfor %}
+
+    <h3 class="panel-h">Этот день</h3>
+    {% if selected.exams %}
+      <p class="panel-label">Экзамены</p>
+      {% for s, info in selected.exams %}
+        {% with why='', act=('print' if s.status == 'waiting_print' else 'close' if s.status in ['printed','blocked'] else '') %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% elif not selected.prints and not selected.blocks %}
+      {# общее «дел нет» ниже #}
+    {% else %}
+      <p class="muted">Экзаменов нет.</p>
+    {% endif %}
+
+    {% if selected.prints %}
+      <p class="panel-label">Ведомости</p>
+      {% for s, info in selected.prints %}
+        {% with why='к экзамену ' + s.exam_date.strftime('%d.%m'), act='print' %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+    {% if selected.print_sheets %}
+      <p class="panel-label">Листы</p>
+      {% for s, info in selected.print_sheets %}
+        {% with why='письменно, к экзамену ' + s.exam_date.strftime('%d.%m'), act='print' %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+
+    {% if selected.blocks %}
+      <p class="panel-label">Закрыть, иначе блокировка</p>
+      {% for s, info in selected.blocks %}
+        {% with why='', act='close' %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+
+    {% if not selected.exams and not selected.prints and not selected.blocks %}
+      <p class="muted">В этот день дел нет.</p>
+    {% endif %}
+
+    <hr class="line" />
+
+    <h3 class="panel-h">Завтра, {{ selected.next_date.strftime('%d.%m') }}</h3>
+    {% if selected.next_exams %}
+      <p class="panel-label">Будут экзамены</p>
+      {% for s, info in selected.next_exams %}
+        {% with why='', act='' %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% elif not selected.next_prints and not selected.next_blocks %}
+      {# общее «дел нет» ниже #}
+    {% else %}
+      <p class="muted">Экзаменов нет.</p>
+    {% endif %}
+
+    {% if selected.next_prints %}
+      <p class="panel-label">Ведомости</p>
+      {% for s, info in selected.next_prints %}
+        {% with why='к экзамену ' + s.exam_date.strftime('%d.%m'), act='print' %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+    {% if selected.next_print_sheets %}
+      <p class="panel-label">Листы</p>
+      {% for s, info in selected.next_print_sheets %}
+        {% with why='письменно, к экзамену ' + s.exam_date.strftime('%d.%m'), act='print' %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+
+    {% if selected.next_blocks %}
+      <p class="panel-label">Нужно закрыть</p>
+      {% for s, info in selected.next_blocks %}
+        {% with why='', act='close' %}
+          {% include "_day_line.html" %}
+        {% endwith %}
+      {% endfor %}
+    {% endif %}
+
+    {% if not selected.next_exams and not selected.next_prints and not selected.next_blocks %}
+      <p class="muted">На завтра дел нет.</p>
+    {% endif %}
   </aside>
   {% endif %}
 </div>

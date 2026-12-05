@@ -1,0 +1,18 @@
+{% from "_macros.html" import badge %}
+<div class="day-line">
+  <div class="stmt-main">
+    <div class="stmt-title">{% if s.exam_time %}<span class="num">{{ s.exam_time }}</span> · {% endif %}{{ s.subject }} · гр. {{ s.group_name }}</div>
+    <div class="stmt-meta">
+      {% if why %}{{ why }} · {% endif %}{{ s.kind }} · {{ s.form }}
+      {% if s.teacher %} · {{ s.teacher }}{% endif %}
+    </div>
+  </div>
+  <div class="stmt-side">
+    {{ badge(s, info) }}
+    {% if act == 'print' and s.status == 'waiting_print' %}
+      <form method="post" action="/print/{{ s.id }}"><button class="btn" type="submit">Напечатано</button></form>
+    {% elif act == 'close' and s.status in ['printed','blocked'] %}
+      <form method="post" action="/close/{{ s.id }}" onsubmit="return confirm('Закрыть эту ведомость?');"><button class="btn" type="submit">Закрыта</button></form>
+    {% endif %}
+  </div>
+</div>

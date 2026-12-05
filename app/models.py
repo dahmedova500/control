@@ -39,6 +39,7 @@ class Statement(Base):
     status: Mapped[str] = mapped_column(String(32), default="waiting_print", index=True)
     actual_print_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     sheets_printed: Mapped[bool] = mapped_column(Boolean, default=False)
+    sheets_printed_at: Mapped[date | None] = mapped_column(Date, nullable=True)
     closed_at: Mapped[date | None] = mapped_column(Date, nullable=True)
     note: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
